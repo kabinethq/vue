@@ -47,6 +47,8 @@ const table = props.schema.table
 /** A table without keys (`keyed: false`) lists rows that can't be opened, picked or acted on: they're told apart by
  * their place on the page. */
 const keyed = table.keyed !== false
+/** The built-in `#` column, unless a column of the table already shows the key (`key_column`). */
+const keyShown = keyed && !table.key_column
 /** An unpaged table (`paginated: false`) gets every row at once: no pager. */
 const paged = table.paginated !== false
 /** Element ids must stay unique with several tables on a page. */
@@ -221,11 +223,20 @@ function narrow(apply: () => void) {
 function toggleSort(column: FieldSchema) {
   if (!column.props?.sortable) return
   const key = column.key
-  narrow(() => (sort.value = sort.value === key ? `-${key}` : sort.value === `-${key}` ? '' : key))
+  const current = currentSort()
+  // Back to none, unless none means this very column (the table's default): then it only flips.
+  const next = current === key ? `-${key}` : current === `-${key}` ? '' : key
+  narrow(() => (sort.value = next === '' && table.default_sort?.replace(/^-/, '') === key ? key : next))
+}
+
+/** The URL's sort, else the order the server lists in without one. */
+function currentSort() {
+  return sort.value || table.default_sort || ''
 }
 
 function ariaSort(key: string) {
-  return sort.value === key ? 'ascending' : sort.value === `-${key}` ? 'descending' : undefined
+  const current = currentSort()
+  return current === key ? 'ascending' : current === `-${key}` ? 'descending' : undefined
 }
 
 let typing: ReturnType<typeof setTimeout> | undefined
@@ -308,7 +319,7 @@ const rowButtons = !keyed ? 0 : new Set(recordActions.map((action) => (action.gr
   + (linking ? 1 : 0)
 const actionsWidth = rowButtons ? `calc(${rowButtons} * 5rem + 1rem)` : undefined
 const fixedWidths = [
-  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyed ? ['4rem'] : []), ...table.columns.flatMap((column) => widthOf(column) ?? []), ...(actionsWidth ? [actionsWidth] : []),
+  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyShown ? ['4rem'] : []), ...table.columns.flatMap((column) => widthOf(column) ?? []), ...(actionsWidth ? [actionsWidth] : []),
 ]
 const sharedColumns = table.columns.filter((column) => !widthOf(column)).length
 const minWidth = `calc(${[...fixedWidths, `${sharedColumns} * ${SHARED_MIN}`].join(' + ')})`
@@ -572,7 +583,7 @@ const openId = computed(() => {
             <th v-if="bulkActions.length" style="width: 2.5rem">
               <Checkbox :aria-label="t('Select all rows')" :model-value="selectAllState" @update:model-value="toggleAll" />
             </th>
-            <th v-if="keyed" style="width: 4rem">#</th>
+            <th v-if="keyShown" style="width: 4rem">#</th>
             <th v-for="column in table.columns" :key="column.key" :style="{ width: widthOf(column) }" :aria-sort="ariaSort(column.key)"
               :data-sortable="column.props?.sortable ? '' : undefined" :data-kind="column.component">
               <button v-if="column.props?.sortable" type="button" data-part="sort" @click="toggleSort(column)">
@@ -611,7 +622,7 @@ const openId = computed(() => {
             <td v-if="bulkActions.length" @click.stop>
               <Checkbox :aria-label="t('Select {record}', { record: nameOf(record) })" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
             </td>
-            <td v-if="keyed" :title="record.id">{{ record.id }}</td>
+            <td v-if="keyShown" :title="record.id">{{ record.id }}</td>
             <td v-for="column in table.columns" :key="column.key" :data-kind="column.component" :title="String(cell(column, record) ?? '')"
               :data-state="saved === cellOf(record, column) ? 'saved' : undefined">
               <span v-if="column.component === 'BadgeColumn'" data-part="badge" :data-value="record.values[column.key]">{{ cell(column, record) }}</span>
@@ -644,7 +655,7 @@ const openId = computed(() => {
             </td>
           </tr>
           <tr v-if="result && !rows.length" data-part="empty">
-            <td :colspan="table.columns.length + (keyed ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
+            <td :colspan="table.columns.length + (keyShown ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
               {{ search || chips.length ? t('No records match the search and filters.') : t('No records.') }}
               <button v-if="chips.length" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear filters') }}</button>
             </td>
@@ -653,7 +664,7 @@ const openId = computed(() => {
         <tfoot v-if="rows.length">
           <tr data-part="summary">
             <td v-if="bulkActions.length"></td>
-            <td v-if="keyed"></td>
+            <td v-if="keyShown"></td>
             <td v-for="column in table.columns" :key="column.key" :data-kind="column.component">{{ summary(column.key) }}</td>
             <td v-if="actionsWidth"></td>
           </tr>
