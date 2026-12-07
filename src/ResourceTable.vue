@@ -284,7 +284,7 @@ const widthOf = (column: FieldSchema) => column.props?.width as string | undefin
 function editField(column: FieldSchema, record: Record) {
   const key = column.props?.edit as string | undefined
   const field = key ? props.schema.form.find((field) => field.key === key) : undefined
-  return keyed && field && record.can.update && field.props?.readonly !== true ? field.key : undefined
+  return keyed && field && record.can.update && field.props?.readonly !== true && field.props?.editable === undefined ? field.key : undefined
 }
 /** What plugins add to each cell (`table.cell`). */
 const cellParts = (inject(PluginsKey) ?? []).flatMap((plugin) => plugin.zones?.['table.cell'] ?? [])

@@ -17,7 +17,7 @@ export function recordInput(fields: FieldSchema[], form: Form, record: Record | 
   const values: { [key: string]: unknown } = {}
   for (const field of fields) {
     const value = form.values[field.key]
-    if (form.states[field.key]?.readonly) continue
+    if (form.states[field.key]?.readonly || (record && field.props?.editable === 'create')) continue
     // Links (`multiple`) are no column: a hidden field leaves them as they are, rather than storing `null`.
     if (field.props?.multiple === true) {
       if (form.visible(field)) values[field.key] = value ?? []

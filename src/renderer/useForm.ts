@@ -3,8 +3,9 @@ import type { FieldSchema } from './protocol'
 import type { FieldState, Option } from '../api'
 import { applicable, evaluate, type Expr } from './expr'
 
-/** Headless form state. Standard and custom UIs both build on this. */
-export function useForm(fields: FieldSchema[], initial: Record<string, unknown> = {}) {
+/** Headless form state. Standard and custom UIs both build on this. `editing`: the form is of a saved record,
+ * so a `create_only` field is read-only. */
+export function useForm(fields: FieldSchema[], initial: Record<string, unknown> = {}, editing = false) {
   const values = reactive<Record<string, unknown>>({ ...initial })
   const errors = reactive<Record<string, string>>({})
   /** What the server's form sync (33) last said about its fields; empty without one. */
@@ -24,7 +25,9 @@ export function useForm(fields: FieldSchema[], initial: Record<string, unknown> 
     const expr = field.props?.visible_when as Expr | undefined
     return !expr || !!evaluate(expr, values)
   }
-  const readonly = (field: FieldSchema) => field.props?.readonly === true || states[field.key]?.readonly === true
+  // `readonly` is what a 1.0–1.1 server says for `editable: false`.
+  const readonly = (field: FieldSchema) => field.props?.editable === false || field.props?.readonly === true
+    || states[field.key]?.readonly === true || (editing && field.props?.editable === 'create')
   const required = (field: FieldSchema) => field.props?.required === true || states[field.key]?.required === true
   const parents = (field: FieldSchema) => (field.props?.depends_on as string[] | undefined) ?? []
   /** The values of the fields this one depends on, for its server options (`depends[...]`). */

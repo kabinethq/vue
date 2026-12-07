@@ -13,7 +13,7 @@ import { DraftKey, useRouter, type Fill } from './router'
 
 const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill }>()
 const emit = defineEmits<{ saved: [Record]; close: [] }>()
-const form = useForm(props.schema.form, props.record?.values ?? defaults())
+const form = useForm(props.schema.form, props.record?.values ?? defaults(), !!props.record)
 // A form page opened from a dialog starts from what was typed there; the dialog's form offers it while changed.
 const router = useRouter()
 Object.assign(form.values, router.takeDraft())
