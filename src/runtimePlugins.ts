@@ -18,6 +18,8 @@ interface PluginManifest {
   vue?: string
   module?: { file: string; integrity?: string }
   styles?: { file: string; integrity?: string }[]
+  /** A language pack: the panel's text by language (`{ uk: { file: 'uk.json' } }`), with no code either. */
+  messages?: { [locale: string]: { file: string; integrity?: string } }
 }
 
 const SHARED = Symbol.for('kabinet.shared')
@@ -42,6 +44,7 @@ async function load(folder: URL): Promise<KabinetPlugin> {
   const url = new URL('plugin.json', folder)
   const manifest: PluginManifest = await fetch(url).then(response => response.json())
   const styles = (manifest.styles ?? []).map(style => ({ href: new URL(style.file, url).href, integrity: style.integrity }))
+  if (!manifest.module && manifest.messages) return { messages: await messages(manifest.messages, url) }
   // No code, so no Vue to match: a theme's files load only once it is chosen (`themes.ts`).
   if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles }] }
   if (manifest.vue !== vue.version) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
@@ -49,6 +52,13 @@ async function load(folder: URL): Promise<KabinetPlugin> {
   const module = new URL(manifest.module.file, url).href
   if (manifest.module.integrity) addImportMap({ integrity: { [module]: manifest.module.integrity } })
   return (await import(/* @vite-ignore */ module)).default
+}
+
+/** A language pack's files, each checked against its `integrity` when it has one. */
+async function messages(files: NonNullable<PluginManifest['messages']>, base: URL) {
+  const entries = await Promise.all(Object.entries(files).map(async ([locale, { file, integrity }]) =>
+    [locale, await fetch(new URL(file, base), { integrity }).then(response => response.json())] as const))
+  return Object.fromEntries(entries)
 }
 
 /** Maps the shared names to the panel's copies, once: an import map can't take a name back. */

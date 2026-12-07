@@ -5,12 +5,15 @@ import { outdated, setBase } from './api'
 import App from './App.vue'
 import { offerThemes } from './themes'
 import Outdated from './Outdated.vue'
+import { addMessages, setLocale } from './i18n'
 
 export { useComponent, FieldKeyKey, FormErrorsKey, type KabinetPlugin, type PanelOptions, type Zone, type Registry } from './renderer/panel'
 // For custom components and pages: the panel's reactive state over the @kabinet/api client, which they import
 // from @kabinet/api itself (`api`, the errors, the `Protocol` types).
 export { user, revisions, FormRecordKey } from './api'
 export { usePageTitle } from './pageTitle'
+// The panel's text: `t` for a plugin's own, in the panel's language.
+export { t, locale, type Messages, type Plural } from './i18n'
 // For plugins that show several screens (page tabs): a screen is a `Screen` over its own `Router`; `show` puts one
 // in the address bar, `shownRouter` is the one there.
 export { askToLeave, Router, show, shownRouter, useRouter, type GoOptions } from './router'
@@ -37,6 +40,8 @@ export { default as RelationshipSelect } from './RelationshipSelect.vue'
 export function createKabinet(options: PanelOptions = {}) {
   setBase(options.base ?? '/kabinet')
   offerThemes([...options.themes ?? [], ...(options.plugins ?? []).flatMap(plugin => plugin.themes ?? [])])
+  for (const plugin of options.plugins ?? []) addMessages(plugin.messages ?? {})
+  setLocale(options.locale)
   return {
     mount(target: string | Element) {
       const app = createPanel(App, options)

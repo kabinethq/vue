@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // A `form` block: creates or edits one record (from 05, without live validation). Remounted per
 // record, by key, so useForm starts from that record. The page around it carries the title.
+import { t } from './i18n'
 import { inject, nextTick, onScopeDispose, provide, ref, useTemplateRef } from 'vue'
 import type { JsonValue, ResourceSchema } from './renderer/protocol'
 import { useForm } from './renderer/useForm'
@@ -77,23 +78,23 @@ async function save() {
 
 <template>
   <section ref="section" class="panel-card" data-part="form">
-    <p v-if="trashed" class="panel-notice" data-part="trashed-mark">Deleted. Restore it to change it.</p>
-    <p v-else-if="!canEdit" class="panel-notice">You can view this record but not change it.</p>
+    <p v-if="trashed" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
+    <p v-else-if="!canEdit" class="panel-notice">{{ t('You can view this record but not change it.') }}</p>
     <!-- The whole form is disabled when the record can't be changed. -->
     <fieldset class="panel-fieldset" :disabled="!canEdit">
       <FormFields :fields="schema.form" :form="form" />
     </fieldset>
     <p class="panel-actions">
-      <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save">Save</button>
+      <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save">{{ t('Save') }}</button>
       <!-- A restored record reloads, and the form remounts editable. -->
       <RecordDeletion v-if="record" :schema="schema" :record="record" :disabled="saving" @deleted="done = true; emit('close')"
         @refused="(message: string) => (refused = message)" />
-      <button class="panel-button" data-variant="ghost" @click="emit('close')">Close</button>
+      <button class="panel-button" data-variant="ghost" @click="emit('close')">{{ t('Close') }}</button>
     </p>
     <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
     <p v-if="stale" class="panel-notice" role="alert" data-state="warning">
       {{ stale }}
-      <button class="panel-button" data-part="reload" @click="api.touch(schema.resource)">Reload</button>
+      <button class="panel-button" data-part="reload" @click="api.touch(schema.resource)">{{ t('Reload') }}</button>
     </p>
   </section>
 </template>

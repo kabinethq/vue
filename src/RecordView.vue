@@ -3,6 +3,7 @@
 // the entries this user may not see), with what may be done to it: its record actions, Edit, Delete /
 // Restore; below, its history when the resource is audited (34). Values render as the table's cells do;
 // a missing one (no related record) is "—".
+import { t } from './i18n'
 import { ref } from 'vue'
 import { fileUrl, type PanelSchema, type Record } from './api'
 import { display } from './display'
@@ -36,7 +37,7 @@ function text(entry: (typeof entries)[number]) {
 
 <template>
   <section class="panel-card" data-part="view">
-    <p v-if="record.trashed === true" class="panel-notice" data-part="trashed-mark">Deleted. Restore it to change it.</p>
+    <p v-if="record.trashed === true" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
     <RecordActions v-if="actions.length" :schema="schema" :record="record" :names="actions" />
     <dl class="panel-infolist">
       <div v-for="entry in entries" :key="entry.key" data-part="entry" :data-kind="entry.component"
@@ -73,10 +74,10 @@ function text(entry: (typeof entries)[number]) {
     </dl>
     <p class="panel-actions">
       <!-- `_can` only hides what would fail; the server checks again. -->
-      <button v-if="record.can.update" class="panel-button" @click="emit('edit')">Edit</button>
+      <button v-if="record.can.update" class="panel-button" @click="emit('edit')">{{ t('Edit') }}</button>
       <RecordDeletion :schema="schema" :record="record" @deleted="emit('close')"
         @refused="(message: string) => (refused = message)" />
-      <button class="panel-button" data-variant="ghost" @click="emit('close')">Close</button>
+      <button class="panel-button" data-variant="ghost" @click="emit('close')">{{ t('Close') }}</button>
     </p>
     <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
     <RecordHistory v-if="schema.audit" :schema="schema" :record="record" />

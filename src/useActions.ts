@@ -1,4 +1,5 @@
 import { inject, shallowRef } from 'vue'
+import { t } from './i18n'
 import { api, Stale, type ActionSchema, type Effect, type Invalid, type Key, type Record, type Values } from './api'
 import { usePanelEvents } from './events'
 import { RegistryKey } from './renderer/panel'
@@ -56,8 +57,8 @@ export function useActions() {
         return
       case 'deleted':
         // Closing the record unmounts this notice with it: the panel says it instead.
-        if (record && closeRecord(router, record.resource, record.id)) [notice.value, flash.value] = [null, 'Deleted.']
-        else notice.value = { text: 'Deleted.', warning: false }
+        if (record && closeRecord(router, record.resource, record.id)) [notice.value, flash.value] = [null, t('Deleted.')]
+        else notice.value = { text: t('Deleted.'), warning: false }
     }
   }
 

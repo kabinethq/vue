@@ -1,4 +1,5 @@
 <script setup vapor lang="ts">
+import { t } from './i18n'
 import { computed, inject, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import DropdownMenu from './ui/DropdownMenu.vue'
 import MenuItem from './ui/MenuItem.vue'
@@ -16,6 +17,7 @@ import GlobalSearch from './GlobalSearch.vue'
 import { flash } from './useActions'
 import { look, switcher, switchLook, useTheme } from './theme'
 import { setPanelZone } from './display'
+import { setLocale } from './i18n'
 import { chooseTheme, picker, theme, themes, useThemeSettings } from './themes'
 import { DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from 'reka-ui'
 
@@ -51,6 +53,7 @@ watch(user, async (now, before) => {
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
   setPanelZone(boot.timezone)
+  setLocale(boot.locale)
   const home = firstPath(menu.value)
   if (home && !route.value.page && !route.value.resource) shownRouter.value.go(home, { replace: true })
 })
@@ -128,16 +131,16 @@ api.me().catch(() => {}) // a guest: `user` is now null, and the login screen sh
   <div v-else-if="user" class="panel-layout" :data-nav="navShown ? 'open' : 'closed'">
     <header class="panel-header">
       <button ref="navToggle" type="button" class="panel-button" data-variant="ghost" data-part="nav-toggle"
-        aria-controls="panel-nav" :aria-expanded="navShown" :aria-label="navShown ? 'Hide menu' : 'Show menu'" @click="toggleNav">
+        aria-controls="panel-nav" :aria-expanded="navShown" :aria-label="navShown ? t('Hide menu') : t('Show menu')" @click="toggleNav">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" /></svg>
       </button>
-      <strong>Panel</strong>
+      <strong>{{ t('Panel') }}</strong>
       <div data-part="zone" data-zone="header.start">
         <component :is="part" v-for="(part, index) in headerStart" :key="index" />
       </div>
       <GlobalSearch :key="user.id" />
       <button v-if="switcher" type="button" class="panel-button" data-variant="ghost" data-part="theme" :data-look="look"
-        :aria-label="`Theme: ${look}. Switch`" :title="`Theme: ${look}`" @click="switchLook">
+        :aria-label="t('Theme: {look}. Switch', { look: t(look) })" :title="t('Theme: {look}', { look: t(look) })" @click="switchLook">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" />
           <path v-if="look === 'system'" d="M8 2a6 6 0 0 1 0 12z" fill="currentColor" />
@@ -145,7 +148,7 @@ api.me().catch(() => {}) // a guest: `user` is now null, and the login screen sh
         </svg>
       </button>
       <NotificationBell v-if="notifications" :key="user.id" :config="notifications" />
-      <DropdownMenu class="panel-button" data-variant="ghost" data-part="user" :aria-label="`Account: ${user.name}`">
+      <DropdownMenu class="panel-button" data-variant="ghost" data-part="user" :aria-label="t('Account: {name}', { name: user.name })">
         <template #trigger>
           <span data-part="avatar" aria-hidden="true">{{ initials(user.name) }}</span>
           <span data-part="name">{{ user.name }}</span>
@@ -155,9 +158,9 @@ api.me().catch(() => {}) // a guest: `user` is now null, and the login screen sh
           <small>{{ user.email }}</small>
         </div>
         <template v-if="picker && themes.length">
-          <DropdownMenuLabel data-part="menu-label">Theme</DropdownMenuLabel>
+          <DropdownMenuLabel data-part="menu-label">{{ t('Theme') }}</DropdownMenuLabel>
           <DropdownMenuRadioGroup data-part="themes" :model-value="theme?.name ?? ''" @update:model-value="pickTheme">
-            <DropdownMenuRadioItem v-for="choice in [{ name: '', label: 'Default' }, ...themes]" :key="choice.name"
+            <DropdownMenuRadioItem v-for="choice in [{ name: '', label: t('Default') }, ...themes]" :key="choice.name"
               data-part="option" :value="choice.name">
               {{ choice.label }}
               <DropdownMenuItemIndicator data-part="check">✓</DropdownMenuItemIndicator>
@@ -165,11 +168,11 @@ api.me().catch(() => {}) // a guest: `user` is now null, and the login screen sh
           </DropdownMenuRadioGroup>
           <DropdownMenuSeparator data-part="divider" />
         </template>
-        <MenuItem @select="api.logout()">Sign out</MenuItem>
+        <MenuItem @select="api.logout()">{{ t('Sign out') }}</MenuItem>
       </DropdownMenu>
     </header>
     <div v-if="narrow && drawerOpen" class="panel-overlay" data-part="nav-backdrop" @click="drawerOpen = false"></div>
-    <nav id="panel-nav" ref="nav" class="panel-nav" aria-label="Menu">
+    <nav id="panel-nav" ref="nav" class="panel-nav" :aria-label="t('Menu')">
       <NavItems :nodes="menu" :active="activePath" :navigate="navigate" />
     </nav>
     <main class="panel-main" :inert="narrow && drawerOpen">

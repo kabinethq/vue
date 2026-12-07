@@ -8,6 +8,7 @@
 // (one with an `id`): there it selects the row for the details, and a button in the row opens it.
 // A column with `props.filter` shows that filter in its header (a popover) instead of the toolbar, so
 // the active filters are also listed above the table as chips.
+import { t } from './i18n'
 import { computed, inject, onUnmounted, reactive, ref, shallowRef, useId, watch, watchEffect } from 'vue'
 import Checkbox from './ui/Checkbox.vue'
 import Popover from './ui/Popover.vue'
@@ -278,7 +279,7 @@ let savedTimer: ReturnType<typeof setTimeout> | undefined
 function cellSaved(record: Record, column: FieldSchema) {
   editing.value = null
   saved.value = cellOf(record, column)
-  flash.value = `${column.props?.label ?? column.key} of ${nameOf(record)} saved.`
+  flash.value = t('{field} of {record} saved.', { field: String(column.props?.label ?? column.key), record: nameOf(record) })
   clearTimeout(savedTimer)
   savedTimer = setTimeout(() => (saved.value = null), 1200)
 }
@@ -381,7 +382,7 @@ async function follow(action: ActionSchema, id: string) {
   for (;;) {
     const run = await api.run(id)
     if (run.status === 'completed' || run.status === 'failed') return report(action, run)
-    notice.value = { text: `${action.label}: ${run.status}, ${run.succeeded + run.failed} of ${run.total}…`, warning: false }
+    notice.value = { text: t('{action}: {status}, {done} of {total}…', { action: action.label, status: t(run.status), done: run.succeeded + run.failed, total: run.total }), warning: false }
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
 }
@@ -394,14 +395,14 @@ const reasons: { [reason: string]: string } = {
 }
 
 function failureText(failure: Failure) {
-  if ('row' in failure) return `Row ${failure.row}: ${Object.values(failure.errors).map((messages) => messages[0]).join(' ')}`
-  return `#${failure.id}: ${reasons[failure.reason] ?? failure.reason}.`
+  if ('row' in failure) return t('Row {row}: {errors}', { row: failure.row, errors: Object.values(failure.errors).map((messages) => messages[0]).join(' ') })
+  return `#${failure.id}: ${reasons[failure.reason] ? t(reasons[failure.reason]!) : failure.reason}.`
 }
 
 function report(action: ActionSchema, result: BulkResult | Run) {
-  const broke = 'status' in result && result.status === 'failed' ? ' The run stopped on an error.' : ''
+  const broke = 'status' in result && result.status === 'failed' ? ` ${t('The run stopped on an error.')}` : ''
   notice.value = {
-    text: `${action.label}: ${result.succeeded} of ${result.total} done.${broke}`,
+    text: t('{action}: {done} of {total} done.', { action: action.label, done: result.succeeded, total: result.total }) + broke,
     warning: result.failed > 0 || !!broke,
     lines: result.failures.map(failureText),
     file: 'file' in result ? result.file : undefined,
@@ -434,12 +435,12 @@ const options = (field: FieldSchema) => {
   const fromSchema = field.props?.options as Option[] | undefined
   return fromSchema ? applicable(fromSchema, parentValues(field)) : remoteOptions[field.key] ?? []
 }
-const yesNo: Option[] = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
+const yesNo = (): Option[] => [{ value: 'true', label: t('Yes') }, { value: 'false', label: t('No') }]
 
 /** What a chip says after the filter's label. */
 function describe(filter: FieldSchema) {
   const value = filters[`filter[${filter.key}]`]
-  if (filter.component === 'BooleanFilter') return yesNo.find((o) => o.value === value)?.label ?? value
+  if (filter.component === 'BooleanFilter') return yesNo().find((o) => o.value === value)?.label ?? value
   if (filter.component === 'RangeFilter') {
     const min = filters[`filter[${filter.key}][min]`], max = filters[`filter[${filter.key}][max]`]
     return min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`
@@ -459,7 +460,7 @@ function describe(filter: FieldSchema) {
 /** Narrow screens only: the toolbar's filters fold behind a button; the chips still show what is active. */
 const filtersOpen = ref(false)
 const chips = computed(() => shownFilters.filter(isActive).map((filter) => ({ filter, text: `${label(filter)}: ${describe(filter)}` })))
-const perPageOptions: Option[] = (table.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: `${n} / page` }))
+const perPageOptions = computed<Option[]>(() => (table.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
 const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
 
 /** The row whose form is open, to mark it. */
@@ -475,12 +476,12 @@ const openId = computed(() => {
     <template v-else>
       <div class="panel-toolbar">
         <label v-if="table.searchable" class="panel-field">
-          <span data-part="label">Search</span>
+          <span data-part="label">{{ t('Search') }}</span>
           <input data-part="control" type="search" :value="search" @input="typeSearch(($event.target as HTMLInputElement).value)" />
         </label>
         <button v-if="toolbarFilters.length" type="button" class="panel-button" data-variant="ghost" data-part="filters-toggle"
           :aria-expanded="filtersOpen" :aria-controls="`${id}-filters`" @click="filtersOpen = !filtersOpen">
-          Filters<template v-if="chips.length"> ({{ chips.length }})</template>
+          {{ t('Filters') }}<template v-if="chips.length"> ({{ chips.length }})</template>
         </button>
         <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
           <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
@@ -488,13 +489,13 @@ const openId = computed(() => {
         </div>
       </div>
 
-      <div v-if="chips.length" class="panel-chips" role="group" aria-label="Active filters">
+      <div v-if="chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
         <span v-for="chip in chips" :key="chip.filter.key" data-part="chip">
           {{ chip.text }}
-          <button type="button" data-part="remove" :aria-label="`Remove filter ${chip.text}`"
+          <button type="button" data-part="remove" :aria-label="t('Remove filter {filter}', { filter: chip.text })"
             @click="narrow(() => clear(chip.filter))">×</button>
         </span>
-        <button type="button" class="panel-button" data-variant="ghost" @click="clearAll">Clear all</button>
+        <button type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
       </div>
 
       <p v-if="standaloneActions.length" class="panel-actions" data-part="standalone">
@@ -508,7 +509,7 @@ const openId = computed(() => {
       <p v-if="bulkActions.length && offerAll" class="panel-notice" data-part="select-all" :data-state="allMatching ? 'all' : 'page'">
         <template v-if="allMatching">
           All {{ total }} are selected.
-          <button type="button" class="panel-button" data-variant="ghost" @click="clearSelection">Clear selection</button>
+          <button type="button" class="panel-button" data-variant="ghost" @click="clearSelection">{{ t('Clear selection') }}</button>
         </template>
         <template v-else>
           All {{ rows.length }} on this page are selected.
@@ -517,9 +518,9 @@ const openId = computed(() => {
       </p>
       <div v-if="notice" class="panel-notice" role="status" :data-state="notice.warning ? 'warning' : undefined">
         {{ notice.text }}
-        <button class="panel-button" data-variant="ghost" data-part="dismiss" aria-label="Dismiss" @click="notice = null">×</button>
-        <a v-if="notice.file" :href="notice.file.url" :download="notice.file.name">Download</a>
-        <button v-if="notice.stale" class="panel-button" data-part="reload" @click="reload(schema.resource)">Reload</button>
+        <button class="panel-button" data-variant="ghost" data-part="dismiss" :aria-label="t('Dismiss')" @click="notice = null">×</button>
+        <a v-if="notice.file" :href="notice.file.url" :download="notice.file.name">{{ t('Download') }}</a>
+        <button v-if="notice.stale" class="panel-button" data-part="reload" @click="reload(schema.resource)">{{ t('Reload') }}</button>
         <ul v-if="notice.lines?.length" data-part="lines">
           <li v-for="line in notice.lines" :key="line">{{ line }}</li>
         </ul>
@@ -534,7 +535,7 @@ const openId = computed(() => {
         <thead>
           <tr>
             <th v-if="bulkActions.length" style="width: 2.5rem">
-              <Checkbox aria-label="Select all rows" :model-value="selectAllState" @update:model-value="toggleAll" />
+              <Checkbox :aria-label="t('Select all rows')" :model-value="selectAllState" @update:model-value="toggleAll" />
             </th>
             <th v-if="keyed" style="width: 4rem">#</th>
             <th v-for="column in table.columns" :key="column.key" :style="{ width: widthOf(column) }" :aria-sort="ariaSort(column.key)"
@@ -549,7 +550,7 @@ const openId = computed(() => {
               <template v-else>{{ label(column) }}</template>
               <!-- `.stop`: opening the filter isn't sorting by the column. -->
               <span v-if="inline.has(column.key)" data-part="column-filter" @click.stop>
-                <Popover data-part="filter-trigger" :aria-label="`Filter by ${label(inline.get(column.key)!)}${isActive(inline.get(column.key)!) ? ' (active)' : ''}`"
+                <Popover data-part="filter-trigger" :aria-label="t(isActive(inline.get(column.key)!) ? 'Filter by {column} (active)' : 'Filter by {column}', { column: label(inline.get(column.key)!) })"
                   :data-active="isActive(inline.get(column.key)!) || undefined" content-class="panel-filter-popover">
                   <template #trigger>
                     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
@@ -573,7 +574,7 @@ const openId = computed(() => {
             @keydown.enter.self="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))">
             <!-- `.stop`: picking or running an action isn't opening the row. -->
             <td v-if="bulkActions.length" @click.stop>
-              <Checkbox :aria-label="`Select ${nameOf(record)}`" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
+              <Checkbox :aria-label="t('Select {record}', { record: nameOf(record) })" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
             </td>
             <td v-if="keyed" :title="record.id">{{ record.id }}</td>
             <td v-for="column in table.columns" :key="column.key" :data-kind="column.component" :title="String(cell(column, record) ?? '')"
@@ -585,7 +586,7 @@ const openId = computed(() => {
               <component :is="part" v-for="(part, index) in cellParts" :key="index" :schema="schema" :column="column" :record="record" />
               <!-- `.stop`: editing a cell isn't opening the row. -->
               <span v-if="editField(column, record)" data-part="cell-edit" @click.stop>
-                <Popover :aria-label="`Change ${column.props?.label ?? column.key} of ${nameOf(record)}`" content-class="panel-cell-popover"
+                <Popover :aria-label="t('Change {field} of {record}', { field: String(column.props?.label ?? column.key), record: nameOf(record) })" content-class="panel-cell-popover"
                   :open="editing === cellOf(record, column)"
                   @update:open="(open: boolean) => (editing = open ? cellOf(record, column) : null)">
                   <template #trigger>
@@ -600,15 +601,15 @@ const openId = computed(() => {
             </td>
             <!-- `_can` only hides what would fail; the server checks again. -->
             <td v-if="actionsWidth" data-part="row-actions" @click.stop>
-              <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="`Open ${nameOf(record)}`"
-                @click="router.openRecord(schema, record.id, block.form_mode)">Open</button>
+              <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
+                @click="router.openRecord(schema, record.id, block.form_mode)">{{ t('Open') }}</button>
               <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
             </td>
           </tr>
           <tr v-if="result && !rows.length" data-part="empty">
             <td :colspan="table.columns.length + (keyed ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
-              No records{{ search || chips.length ? ' match the search and filters' : '' }}.
-              <button v-if="chips.length" type="button" class="panel-button" data-variant="ghost" @click="clearAll">Clear filters</button>
+              {{ search || chips.length ? t('No records match the search and filters.') : t('No records.') }}
+              <button v-if="chips.length" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear filters') }}</button>
             </td>
           </tr>
         </tbody>
@@ -625,14 +626,14 @@ const openId = computed(() => {
 
       <p v-if="result" class="panel-actions panel-pager">
         <template v-if="paged">
-          <button class="panel-button" data-variant="ghost" :disabled="result.meta.page <= 1" @click="page--">‹ Prev</button>
-          <span>Page {{ result.meta.page }} of {{ result.meta.last_page }} · {{ result.meta.total }} rows</span>
-          <button class="panel-button" data-variant="ghost" :disabled="result.meta.page >= result.meta.last_page" @click="page++">Next ›</button>
-          <PanelSelect aria-label="Rows per page" :model-value="String(perPage)" :options="perPageOptions"
+          <button class="panel-button" data-variant="ghost" :disabled="result.meta.page <= 1" @click="page--">{{ t('‹ Prev') }}</button>
+          <span>{{ t('Page {page} of {pages}', { page: result.meta.page, pages: result.meta.last_page }) }} · {{ t('{count} rows', { count: result.meta.total }) }}</span>
+          <button class="panel-button" data-variant="ghost" :disabled="result.meta.page >= result.meta.last_page" @click="page++">{{ t('Next ›') }}</button>
+          <PanelSelect :aria-label="t('Rows per page')" :model-value="String(perPage)" :options="perPageOptions"
             @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
         </template>
-        <span v-else>{{ result.meta.total }} rows</span>
-        <button v-if="schema.can.create" class="panel-button" data-variant="ghost" @click="router.openForm(schema, null, parent, block.form_mode)">+ New</button>
+        <span v-else>{{ t('{count} rows', { count: result.meta.total }) }}</span>
+        <button v-if="schema.can.create" class="panel-button" data-variant="ghost" @click="router.openForm(schema, null, parent, block.form_mode)">{{ t('+ New') }}</button>
       </p>
     </template>
   </div>

@@ -4,6 +4,7 @@
 // as a page of its own or in a Reka `Dialog` (centred for `modal`, a side panel for `drawer`).
 // Mounted per form, by key; the dialog is always open while mounted, and any close request
 // (Escape, the overlay, Close) leaves the URL that opened it.
+import { t } from './i18n'
 import { computed, onBeforeUnmount, provide, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, revisions, type FormMode, type Key, type PanelSchema, type Record } from './api'
@@ -56,11 +57,11 @@ const context = computed<RecordContext>(() => ({
   saved: (saved) => {
     if (props.id === null) {
       router.showCreated({ resource: props.schema.resource, id: saved.id })
-      return void (flash.value = 'Created.')
+      return void (flash.value = t('Created.'))
     }
     record.value = saved
     version.value++
-    flash.value = 'Saved.'
+    flash.value = t('Saved.')
   },
   close,
   edit: () => router.openForm(props.schema, props.id, undefined, props.mode),
@@ -68,15 +69,15 @@ const context = computed<RecordContext>(() => ({
 
 /** The resource, then the record by its title (`#key` while it loads, or from a server without titles). */
 const title = computed(() => {
-  if (props.id === null) return `${props.schema.label} · New`
+  if (props.id === null) return `${props.schema.label} · ${t('New')}`
   const name = record.value?.title ?? `#${props.id}`
-  return `${props.schema.label} · ${props.view ? name : `Edit ${name}`}`
+  return `${props.schema.label} · ${props.view ? name : t('Edit {record}', { record: name })}`
 })
 // The browser tab leads with the record: several tabs of one resource tell apart by their start.
 usePageTitle(() => {
-  if (props.id === null) return `New · ${props.schema.label}`
+  if (props.id === null) return `${t('New')} · ${props.schema.label}`
   if (!record.value?.title) return props.schema.label
-  return `${props.view ? '' : 'Edit '}${record.value.title} · ${props.schema.label}`
+  return `${props.view ? record.value.title : t('Edit {record}', { record: record.value.title })} · ${props.schema.label}`
 })
 
 const blocks = computed(() => {
@@ -95,7 +96,7 @@ const ready = computed(() => props.id === null || record.value !== null)
 
   <Dialog v-else :title="title" :variant="mode" @close="close">
     <template #header>
-      <button class="panel-button" data-variant="ghost" @click="openAsPage">Open as page</button>
+      <button class="panel-button" data-variant="ghost" @click="openAsPage">{{ t('Open as page') }}</button>
     </template>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
     <Blocks v-if="ready" :blocks="blocks" :context="context" />

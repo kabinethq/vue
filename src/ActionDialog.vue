@@ -3,6 +3,7 @@
 // is rendered from the action's schema the way a record form is, read-only fields included, and the
 // server's 422 lands on the fields, any other refusal under them. Mounted only while an action waits; closing it (Escape, Cancel, the
 // overlay) puts focus back on the button that started the action.
+import { t } from './i18n'
 import { ref } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { useForm } from './renderer/useForm'
@@ -41,7 +42,7 @@ async function submit() {
     <p v-if="other" class="panel-notice" data-state="warning">{{ other }}</p>
     <p class="panel-actions">
       <button class="panel-button" :data-variant="action.destructive ? 'danger' : undefined" :disabled="running" @click="submit">{{ action.label }}</button>
-      <button class="panel-button" data-variant="ghost" @click="close">Cancel</button>
+      <button class="panel-button" data-variant="ghost" @click="close">{{ t('Cancel') }}</button>
     </p>
   </Dialog>
 </template>

@@ -1,7 +1,15 @@
 import { shallowRef } from 'vue'
 import type { Option } from './api'
+import { locale } from './i18n'
 
-export const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
+// Formats follow the panel's language (`locale`), made once per language and options.
+const numberFormats = new Map<string, Intl.NumberFormat>()
+export const number = {
+  format(value: number) {
+    if (!numberFormats.has(locale.value)) numberFormats.set(locale.value, new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }))
+    return numberFormats.get(locale.value)!.format(value)
+  },
+}
 
 // Dates arrive as ISO 8601: a moment in UTC (`…T10:15:30Z`, any fraction) is shown in a time zone (`zone`):
 // the field's `timezone`, else the panel's (`setPanelZone`), else the user's own. A day (`YYYY-MM-DD`) has no
@@ -18,12 +26,11 @@ const zoneOf = (zone?: string) => {
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>()
-const format = (key: string, options: Intl.DateTimeFormatOptions, locale?: string) => {
-  if (!formats.has(key)) formats.set(key, new Intl.DateTimeFormat(locale, options))
-  return formats.get(key)!
+const format = (key: string, options: Intl.DateTimeFormatOptions, language = locale.value) => {
+  const id = `${language} ${key}`
+  if (!formats.has(id)) formats.set(id, new Intl.DateTimeFormat(language, options))
+  return formats.get(id)!
 }
-const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
 /** A moment in full; in a zone other than the user's, it says which (`GMT+2`), so nobody misreads the hour. */
 export const moment = (iso: string, zone?: string) => {
   const z = zoneOf(zone)
@@ -33,9 +40,9 @@ export const moment = (iso: string, zone?: string) => {
 const zoneName = (d: Date, zone: string) =>
   format(`name ${zone}`, { timeZone: zone, timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value ?? zone
 /** A day without its year, for a chart's axis. */
-export const day = (iso: string) => dayFormat.format(new Date(iso))
+export const day = (iso: string) => format('day', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso))
 /** A day in full, for a value. */
-export const date = (iso: string) => dateFormat.format(new Date(iso))
+export const date = (iso: string) => format('date', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(iso))
 
 const pad = (n: number) => String(n).padStart(2, '0')
 /** A moment's wall time in `zone` (the user's own if none), as `YYYY-MM-DDTHH:MM:SS`. */
@@ -76,14 +83,13 @@ export const addDays = (day: string, days: number) => {
   return d.toISOString().slice(0, 10)
 }
 
-const relativeFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 const units: [Intl.RelativeTimeFormatUnit, number][] =
   [['year', 31_536_000], ['month', 2_592_000], ['week', 604_800], ['day', 86_400], ['hour', 3_600], ['minute', 60], ['second', 1]]
 /** A moment relative to now, in its largest whole unit: "5 minutes ago", "yesterday", "now". */
 export function ago(iso: string, now = Date.now()) {
   const seconds = (new Date(iso).getTime() - now) / 1000
   const [unit, size] = units.find(([, size]) => Math.abs(seconds) >= size) ?? units[units.length - 1]!
-  return relativeFormat.format(Math.trunc(seconds / size), unit)
+  return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(Math.trunc(seconds / size), unit)
 }
 
 /** A table column's or a view entry's value as shown: `NumberColumn` and `NumberEntry` alike. A badge

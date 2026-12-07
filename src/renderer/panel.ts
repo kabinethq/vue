@@ -1,4 +1,5 @@
 import type { App, Component, InjectionKey } from 'vue'
+import type { Messages } from '../i18n'
 import { inject } from 'vue'
 import type { RealtimeTransport } from '@kabinet/api'
 import type { IconData } from '../icons'
@@ -23,6 +24,8 @@ export interface PanelOptions {
   plugins?: KabinetPlugin[]
   /** Visual themes the user may pick in their menu, besides the default; runtime plugins add theirs. */
   themes?: PanelTheme[]
+  /** The panel's language until the backend names its own (bootstrap `locale`); the browser's by default. */
+  locale?: string
 }
 
 /** Places in the layout open to plugins.
@@ -42,6 +45,9 @@ export interface KabinetPlugin {
   icons?: IconData[]
   /** Themes it offers, as the app's `themes` (a runtime plugin with only styles is one). */
   themes?: PanelTheme[]
+  /** The panel's text in other languages, by language (`{ uk: { Save: 'Зберегти' } }`): a language pack is a
+   * plugin with only this. A later plugin's entry wins, so an app's own plugin can reword the panel. */
+  messages?: { [locale: string]: Messages }
 }
 
 export const RegistryKey: InjectionKey<Registry> = Symbol('registry')

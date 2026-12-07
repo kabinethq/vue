@@ -5,6 +5,7 @@
 // loads every option just to name the one it has. With `depends` (the values of the fields its options
 // depend on) both requests carry `depends[...]`; when a parent changes the list reloads, and a value
 // the server no longer offers is cleared, which in turn clears this field's own children.
+import { t } from './i18n'
 import {
   ComboboxAnchor, ComboboxCancel, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator,
   ComboboxPortal, ComboboxRoot, ComboboxTrigger, ComboboxViewport, type ComboboxInputChangeReason,
@@ -85,15 +86,15 @@ watch(() => JSON.stringify(props.depends ?? {}), async () => {
     <ComboboxRoot :model-value="model ?? null" :filter="null" :disabled="readonly" :display-value="labelOf" open-on-click
       @update:model-value="pick">
       <ComboboxAnchor class="panel-combobox" data-part="control">
-        <ComboboxInput :id="id" :model-value="text" placeholder="Search…" :required="required" :aria-invalid="error ? true : undefined"
+        <ComboboxInput :id="id" :model-value="text" :placeholder="t('Search…')" :required="required" :aria-invalid="error ? true : undefined"
           @update:model-value="typeSearch" />
-        <ComboboxCancel v-if="!required && model != null" data-part="clear" aria-label="Clear">×</ComboboxCancel>
-        <ComboboxTrigger data-part="icon" aria-label="Show options">▾</ComboboxTrigger>
+        <ComboboxCancel v-if="!required && model != null" data-part="clear" :aria-label="t('Clear')">×</ComboboxCancel>
+        <ComboboxTrigger data-part="icon" :aria-label="t('Show options')">▾</ComboboxTrigger>
       </ComboboxAnchor>
       <ComboboxPortal>
         <ComboboxContent class="panel-popup" position="popper" :side-offset="4">
           <ComboboxViewport>
-            <ComboboxEmpty data-part="empty">Nothing found</ComboboxEmpty>
+            <ComboboxEmpty data-part="empty">{{ t('Nothing found') }}</ComboboxEmpty>
             <ComboboxItem v-for="o in shown" :key="o.value" :value="o.value" data-part="option">
               {{ o.label }}
               <ComboboxItemIndicator data-part="check">✓</ComboboxItemIndicator>

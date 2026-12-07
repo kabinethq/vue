@@ -4,6 +4,7 @@
 // table's filters and search select, and follows them. A failed request (403, a dropped connection…) leaves the card quiet,
 // never the page broken. Charts are plain SVG: the card only ever draws bars.
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { t } from './i18n'
 import Progress from './ui/Progress.vue'
 import { api, revisions, type MetricBlock, type MetricData } from './api'
 import { day, number } from './display'
@@ -59,7 +60,7 @@ const amount = (value: number) => `${props.block.prefix ?? ''}${number.format(va
   <article class="panel-card panel-metric" :data-kind="block.component" :data-state="failed ? 'failed' : undefined">
     <header data-part="header">
       <h3>{{ block.label }}</h3>
-      <PanelSelect v-if="block.ranges" v-model="range" :options="block.ranges" :aria-label="`${block.label}: range`" />
+      <PanelSelect v-if="block.ranges" v-model="range" :options="block.ranges" :aria-label="t('{label}: range', { label: block.label })" />
     </header>
 
     <p v-if="failed || !data" data-part="empty">—</p>

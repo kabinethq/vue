@@ -2,6 +2,7 @@
 // The search over every resource in the menu (31): a button in the header, or Ctrl/⌘ K, opens a palette — a dialog
 // with a combobox and its list under it, grouped by resource. Focus stays in the field; ↑/↓ move the active
 // option, Enter opens it, Escape closes the palette.
+import { t } from './i18n'
 import { computed, onUnmounted, ref, useId, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, type SearchGroup } from './api'
@@ -105,17 +106,17 @@ onUnmounted(() => {
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" />
     </svg>
-    <span data-part="label">Search…</span>
-    <kbd>{{ mac ? '⌘' : 'Ctrl' }} K</kbd>
+    <span data-part="label">{{ t('Search…') }}</span>
+    <kbd>{{ mac ? '⌘' : t('Ctrl') }} K</kbd>
   </button>
-  <Dialog v-if="shown" title="Search" variant="palette" class="panel-search" @close="close">
-    <input v-model="term" type="search" data-part="control" placeholder="Search records…" autocomplete="off"
-      role="combobox" aria-label="Search everything" aria-autocomplete="list" :aria-controls="`${id}-list`"
+  <Dialog v-if="shown" :title="t('Search')" variant="palette" class="panel-search" @close="close">
+    <input v-model="term" type="search" data-part="control" :placeholder="t('Search records…')" autocomplete="off"
+      role="combobox" :aria-label="t('Search everything')" aria-autocomplete="list" :aria-controls="`${id}-list`"
       :aria-expanded="groups !== null" :aria-activedescendant="active >= 0 ? optionId(active) : undefined"
       @keydown="keydown" />
-    <div :id="`${id}-list`" role="listbox" aria-label="Search results" data-part="results">
+    <div :id="`${id}-list`" role="listbox" :aria-label="t('Search results')" data-part="results">
       <p v-if="failure" data-part="empty" role="status">{{ failure }}</p>
-      <p v-else-if="groups === null" data-part="empty">Type to search every resource. ↑ ↓ to move, Enter to open.</p>
+      <p v-else-if="groups === null" data-part="empty">{{ t('Type to search every resource. ↑ ↓ to move, Enter to open.') }}</p>
       <p v-else-if="!groups.length" data-part="empty" role="status">No results for “{{ term.trim() }}”.</p>
       <div v-for="group in groups ?? []" :key="group.resource" role="group" :aria-labelledby="`${id}-${group.resource}`">
         <strong :id="`${id}-${group.resource}`" data-part="group">{{ group.label }}</strong>

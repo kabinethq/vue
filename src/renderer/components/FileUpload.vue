@@ -3,6 +3,7 @@
 // `Upload` to save. The record's own value is its file's name (a string); Remove sets `null`. The form
 // sends the field only when the model differs from what the record has (RecordEditor).
 // `accept` / `max_size` are checked here only as a hint: the server decides, and its 422 replaces the hint.
+import { t } from '../../i18n'
 import { computed, inject, onScopeDispose, ref } from 'vue'
 import { api, fileUrl, FormRecordKey, type Invalid, type Upload } from '../../api'
 import { FieldKeyKey } from '../panel'
@@ -34,8 +35,8 @@ const src = computed(() => (pending.value ? preview.value : saved.value))
 function hint(file: File) {
   const dot = file.name.lastIndexOf('.')
   const extension = dot < 0 ? '' : file.name.slice(dot).toLowerCase()
-  if (props.accept && !props.accept.includes(extension)) return `The file must be a file of type: ${props.accept.join(', ')}.`
-  if (props.max_size && file.size > props.max_size) return `The file must not be greater than ${props.max_size / 1024} kilobytes.`
+  if (props.accept && !props.accept.includes(extension)) return t('The file must be a file of type: {types}.', { types: props.accept.join(', ') })
+  if (props.max_size && file.size > props.max_size) return t('The file must not be greater than {size} kilobytes.', { size: props.max_size / 1024 })
   return ''
 }
 
@@ -72,18 +73,18 @@ function drop(event: DragEvent) {
       @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="drop">
       <img v-if="image && src" data-part="preview" :src="src" :alt="name" />
       <a v-if="saved" data-part="file" :href="saved" :target="image ? '_blank' : undefined">{{ name }}</a>
-      <span v-else-if="name" data-part="file">{{ name }} <small>(not saved yet)</small></span>
-      <span v-else data-part="empty">No file</span>
+      <span v-else-if="name" data-part="file">{{ name }} <small>{{ t('(not saved yet)') }}</small></span>
+      <span v-else data-part="empty">{{ t('No file') }}</span>
       <progress v-if="progress !== null" data-part="progress" :value="progress" max="1" />
       <span data-part="buttons">
         <label class="panel-button" data-variant="ghost">
-          {{ name ? 'Replace' : 'Choose file' }}
+          {{ name ? t('Replace') : t('Choose file') }}
           <input ref="input" data-part="control" type="file" :accept="accept?.join(',')" :disabled="readonly"
             :aria-invalid="problem || error ? true : undefined"
             @change="send(($event.target as HTMLInputElement).files?.[0])" />
         </label>
         <button v-if="name" type="button" class="panel-button" data-variant="ghost" data-part="remove" :disabled="readonly"
-          @click="model = null">Remove</button>
+          @click="model = null">{{ t('Remove') }}</button>
       </span>
     </div>
     <small v-if="problem || error" data-part="error">{{ problem || error }}</small>

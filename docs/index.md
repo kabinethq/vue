@@ -325,6 +325,23 @@ meaning; a theme may rely on them. Anything else in the markup may change in a m
   changes. Saving says so in a toast (`.panel-toast`), which goes by itself. Leaving a form with unsaved changes
   (a link, Back, closing its dialog) asks first, in the panel's own dialog.
 
+## Languages
+
+The panel's own text is English. A language is a plugin with `messages`, keyed by the English text:
+
+```ts
+import uk from '@kabinet/locale-uk'
+
+createKabinet({ plugins: [uk] }).mount('#app')
+```
+
+- Which one shows: the bootstrap's `locale` (the backend's language), else `createKabinet({ locale })`, else the
+  browser's. `uk-UA` uses `uk`; text missing from the pack shows in English. Dates and numbers follow it.
+- To reword, add a plugin of your own after it: `{ messages: { uk: { Save: 'Записати' } } }`; a later one wins.
+- A plural is an object of [plural categories](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/PluralRules):
+  `{ one: '{count} рядок', few: '{count} рядки', many: '{count} рядків', other: '{count} рядка' }`, picked by `count`.
+- Your components use the same: `t('Hello, {name}', { name })`; `locale` is the reactive language.
+
 ## Plugins
 
 A plugin adds to the panel itself, not to a schema: `createKabinet({ plugins: [tabs()] })`. It is an object with
@@ -357,6 +374,7 @@ createKabinet({ plugins: await loadPlugins('/plugins/plugins.json') }).mount('#a
 
 - `plugins.json` lists plugin folders, relative to it: `["tabs/"]`. Each folder has the plugin's build and its
   `plugin.json`: `{ name, vue, module: { file, integrity }, styles: [{ file, integrity }] }`.
+- A language pack has only `messages`: `{ name, messages: { uk: { file, integrity } } }`, plain JSON.
 - Without `module` it is a [theme](#themes): `{ name, label, styles: [{ file, integrity }] }`. No code, so no `vue`
   check; its styles are not loaded with the plugin but when the theme is shown, each checked against its
   `integrity`.

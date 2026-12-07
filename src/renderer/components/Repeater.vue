@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // A list of rows, each a small form of its own `fields`. The value is the whole list; a change to one cell
 // replaces it, so the form sees the field as changed. A row's errors come keyed `key.index.field`.
+import { t } from '../../i18n'
 import { inject } from 'vue'
 import type { FieldSchema, JsonValue } from '../protocol'
 import { FieldKeyKey, FormErrorsKey, useComponent } from '../panel'
@@ -34,11 +35,11 @@ const remove = (index: number) => (model.value = rows().filter((_, i) => i !== i
           </fieldset>
         </template>
         <button v-if="!readonly" type="button" class="panel-button" data-variant="ghost" data-part="remove"
-          :aria-label="`Remove row ${index + 1}`" @click="remove(index)">Remove</button>
+          :aria-label="t('Remove row {row}', { row: index + 1 })" @click="remove(index)">{{ t('Remove') }}</button>
       </li>
     </ol>
     <button v-if="!readonly && (maxItems === undefined || rows().length < maxItems)" type="button"
-      class="panel-button" data-variant="ghost" data-part="add" @click="add">Add</button>
+      class="panel-button" data-variant="ghost" data-part="add" @click="add">{{ t('Add') }}</button>
     <small v-if="error" data-part="error">{{ error }}</small>
   </div>
 </template>

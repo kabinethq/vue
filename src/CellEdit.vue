@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // The popup of a cell's pencil: the record as it is now (a list row may lack the values of the fields that depend
 // on the cell's), then its form. Reload after a conflict starts the form again from the record.
+import { t } from './i18n'
 import { ref, shallowRef } from 'vue'
 import CellForm from './CellForm.vue'
 import { withDependents } from './recordForm'
@@ -21,6 +22,6 @@ load()
 <template>
   <CellForm v-if="record" :key="record.version" :resource="schema.resource" :fields="fields" :record="record"
     @saved="emit('saved')" @unchanged="emit('close')" @reload="load" />
-  <p v-else-if="failed" class="panel-notice" role="alert">The record couldn't be loaded.</p>
-  <p v-else data-part="loading">Loading…</p>
+  <p v-else-if="failed" class="panel-notice" role="alert">{{ t("The record couldn't be loaded.") }}</p>
+  <p v-else data-part="loading">{{ t('Loading…') }}</p>
 </template>

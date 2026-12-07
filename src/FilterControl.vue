@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // One table filter's control, the same in the toolbar and in a column header's popover. `values` are
 // the table's filter values keyed by query parameter (`filter[price][min]`); blank means unset.
+import { t } from './i18n'
 import type { FieldSchema } from './renderer/protocol'
 import type { Option } from './api'
 import PanelSelect from './PanelSelect.vue'
@@ -10,7 +11,7 @@ const props = defineProps<{ filter: FieldSchema; options: Option[]; values: { [p
 const emit = defineEmits<{ set: [param: string, value: string] }>()
 const label = String(props.filter.props?.label ?? props.filter.key)
 const param = `filter[${props.filter.key}]`
-const yesNo: Option[] = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
+const yesNo = (): Option[] => [{ value: 'true', label: t('Yes') }, { value: 'false', label: t('No') }]
 
 // A date range picks days, both shown inclusive; the query takes `from` (inclusive) and `before` (exclusive),
 // and with `time` the moments those days begin for the user.
@@ -32,21 +33,21 @@ const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addD
   <div v-if="filter.component === 'BooleanFilter' || filter.component === 'SelectFilter'" class="panel-field">
     <label data-part="label" :for="id">{{ label }}</label>
     <PanelSelect :id="id" :model-value="values[param] || null"
-      :options="filter.component === 'BooleanFilter' ? yesNo : options" empty="Any"
+      :options="filter.component === 'BooleanFilter' ? yesNo() : options" :empty="t('Any')"
       @update:model-value="(value?: string | null) => emit('set', param, value ?? '')" />
   </div>
   <fieldset v-else-if="filter.component === 'RangeFilter'" class="panel-field panel-range">
     <span data-part="label">{{ label }}</span>
-    <input data-part="control" type="number" placeholder="min" :aria-label="`${label} min`" :value="values[`${param}[min]`] ?? ''"
+    <input data-part="control" type="number" :placeholder="t('min')" :aria-label="t('{label} min', { label })" :value="values[`${param}[min]`] ?? ''"
       @change="emit('set', `${param}[min]`, ($event.target as HTMLInputElement).value)" />
-    <input data-part="control" type="number" placeholder="max" :aria-label="`${label} max`" :value="values[`${param}[max]`] ?? ''"
+    <input data-part="control" type="number" :placeholder="t('max')" :aria-label="t('{label} max', { label })" :value="values[`${param}[max]`] ?? ''"
       @change="emit('set', `${param}[max]`, ($event.target as HTMLInputElement).value)" />
   </fieldset>
   <fieldset v-else-if="filter.component === 'DateRangeFilter'" class="panel-field panel-range">
     <span data-part="label">{{ label }}</span>
-    <input data-part="control" type="date" :aria-label="`${label} from`" :value="from()"
+    <input data-part="control" type="date" :aria-label="t('{label} from', { label })" :value="from()"
       @change="setFrom(($event.target as HTMLInputElement).value)" />
-    <input data-part="control" type="date" :aria-label="`${label} to`" :value="to()"
+    <input data-part="control" type="date" :aria-label="t('{label} to', { label })" :value="to()"
       @change="setTo(($event.target as HTMLInputElement).value)" />
   </fieldset>
 </template>

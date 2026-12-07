@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // A cell's edit (`edit` on its column): its field and those that depend on it, as the record is now. Enter saves; a
 // problem stays on its field, and one no field here owns (a sync rule's) shows below them.
+import { t } from './i18n'
 import { nextTick, onMounted, onScopeDispose, ref, useTemplateRef } from 'vue'
 import FormFields from './FormFields.vue'
 import { useForm } from './renderer/useForm'
@@ -69,11 +70,11 @@ onScopeDispose(() => document.removeEventListener('keydown', lost))
     </ul>
     <p v-if="stale" class="panel-notice" role="alert" data-state="warning">
       {{ stale }}
-      <button class="panel-button" data-part="reload" @click="emit('reload')">Reload</button>
+      <button class="panel-button" data-part="reload" @click="emit('reload')">{{ t('Reload') }}</button>
     </p>
     <p class="panel-actions">
-      <button class="panel-button" :disabled="saving" @click="save">Save</button>
-      <small data-part="hint">Enter saves · Esc cancels</small>
+      <button class="panel-button" :disabled="saving" @click="save">{{ t('Save') }}</button>
+      <small data-part="hint">{{ t('Enter saves · Esc cancels') }}</small>
     </p>
   </div>
 </template>

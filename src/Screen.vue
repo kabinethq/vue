@@ -2,6 +2,7 @@
 // One screen: what its router's path shows (a custom page, a resource's index, a form page) and the dialog open
 // over it. The panel has one; page tabs mount one per tab. A hidden one keeps its page as it was, but not its
 // dialog: a modal holds the whole page, so it waits for the screen to be shown again (RecordPage keeps its values).
+import { t } from './i18n'
 import { provide, ref, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, user, type Block, type FormMode, type Key, type PanelSchema } from './api'
@@ -80,7 +81,7 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
       :mode="overlay.mode ?? (overlay.schema.form_mode === 'drawer' ? 'drawer' : 'modal')" />
     <Dialog v-else-if="overlayFailure" :title="route.overlay?.resource ?? ''" variant="modal" @close="router.closeOverlay()" v-slot="{ close }">
       <p class="panel-notice" data-state="warning">{{ overlayFailure }}</p>
-      <p class="panel-actions"><button class="panel-button" data-variant="ghost" @click="close">Close</button></p>
+      <p class="panel-actions"><button class="panel-button" data-variant="ghost" @click="close">{{ t('Close') }}</button></p>
     </Dialog>
   </template>
 </template>

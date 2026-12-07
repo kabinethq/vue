@@ -3,6 +3,7 @@
 // for it, and polled every `poll` seconds while there is none or its subscription is down. Each time the
 // subscription comes up the list is read once, so what came while it was down isn't missed. The list opens in a Reka `Popover` (rendered into <body>): Escape,
 // an outside click and focus return come with it.
+import { t } from './i18n'
 import { inject, onUnmounted, ref } from 'vue'
 import Popover from './ui/Popover.vue'
 import { api, authHeaders, type Notification, type NotificationsConfig } from './api'
@@ -67,7 +68,7 @@ async function readAll() {
 
 <template>
   <div class="panel-notifications">
-    <Popover class="panel-button" data-variant="ghost" data-part="bell" :aria-label="`Notifications, ${unread} unread`"
+    <Popover class="panel-button" data-variant="ghost" data-part="bell" :aria-label="t('Notifications, {count} unread', { count: unread })"
       content-class="panel-notification-list" align="end">
       <template #trigger>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -75,8 +76,8 @@ async function readAll() {
         </svg>
         <span v-if="unread" data-part="count">{{ unread }}</span>
       </template>
-      <button v-if="unread" class="panel-button" data-variant="ghost" @click="readAll">Mark all as read</button>
-      <p v-if="!list.length">No notifications.</p>
+      <button v-if="unread" class="panel-button" data-variant="ghost" @click="readAll">{{ t('Mark all as read') }}</button>
+      <p v-if="!list.length">{{ t('No notifications.') }}</p>
       <article v-for="n in list" :key="n.id" data-part="item" :data-status="n.status"
         :data-state="n.read_at ? 'read' : 'unread'" @click="read(n)">
         <strong>{{ n.title }}</strong>

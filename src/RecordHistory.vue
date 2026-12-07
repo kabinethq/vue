@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // The view page's "History" (34): who changed the record, when and how, newest first. Loaded again with every
 // reload of the record, which follows any action, save, delete or restore (`revisions`).
+import { t } from './i18n'
 import { shallowRef, watch } from 'vue'
 import { api, type AuditEvent, type Option, type PanelSchema, type Record } from './api'
 import type { FieldSchema, JsonValue } from './renderer/protocol'
@@ -24,8 +25,8 @@ const actionLabel = (name: string) => props.schema.actions.find((action) => acti
 
 /** An action's own label; a change an action made of another kind (a delete) says both. */
 function what(event: AuditEvent) {
-  if (!event.action) return types[event.type]
-  return event.type === 'action' ? actionLabel(event.action) : `${types[event.type]} (${actionLabel(event.action)})`
+  if (!event.action) return t(types[event.type])
+  return event.type === 'action' ? actionLabel(event.action) : `${t(types[event.type])} (${actionLabel(event.action)})`
 }
 
 const field = (key: string): FieldSchema | undefined => props.schema.form.find((field) => field.key === key)
@@ -42,14 +43,14 @@ function value(key: string, value: JsonValue) {
 
 <template>
   <section data-part="history">
-    <h3>History</h3>
+    <h3>{{ t('History') }}</h3>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
-    <p v-else-if="events?.length === 0" data-part="empty">No changes yet</p>
+    <p v-else-if="events?.length === 0" data-part="empty">{{ t('No changes yet') }}</p>
     <ol v-else-if="events">
       <li v-for="event in events" :key="event.id" data-part="event" :data-type="event.type">
         <p data-part="summary">
           <strong>{{ what(event) }}</strong>
-          · {{ event.user?.name ?? 'System' }}
+          · {{ event.user?.name ?? t('System') }}
           · <time :datetime="event.at" :title="moment(event.at)">{{ ago(event.at) }}</time>
         </p>
         <ul v-if="Object.keys(event.changes).length" data-part="changes">
