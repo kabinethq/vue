@@ -83,8 +83,9 @@ watchEffect(() => {
     </Tabs>
 
     <!-- A relation manager means nothing without the page's record (a create page). -->
-    <ResourceTable v-else-if="block.type === 'table' && schemas[block.resource] && (!block.record_filter || context?.record)"
+    <ResourceTable v-else-if="block.type === 'table' && schemas[block.resource] && (!(block.record_filter || block.relation) || context?.record)"
       :schema="schemas[block.resource]!" :block="block" :record-key="context?.record?.id"
+      :owner="context?.record ? { resource: context.schema.resource, canUpdate: context.record.can.update } : undefined"
       :master="masterOf(block)" :below="block.id ? chainedBelow(block.id) : []" />
 
     <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :schema="context.schema"

@@ -29,13 +29,16 @@ import ActionButtons from './ActionButtons.vue'
 import ActionDialog from './ActionDialog.vue'
 import FilterControl from './FilterControl.vue'
 import PanelSelect from './PanelSelect.vue'
+import RelationshipSelect from './RelationshipSelect.vue'
 
-/** `recordKey`: the page's record, for a relation manager's `record_filter`. `master`: a detail's master
+/** `recordKey`: the page's record, for a relation manager (`record_filter`, `relation`); `owner`: its resource and
+ * whether the user may update it, which linking records to it (`relation`) needs. `master`: a detail's master
  * table and its section's label; `below`: the tables chained under this one, if it's a master. */
 const props = defineProps<{
   schema: PanelSchema
   block: TableBlock
   recordKey?: Key
+  owner?: { resource: string; canUpdate: boolean }
   master?: { table: TableBlock; section?: string }
   below: string[]
 }>()
@@ -53,7 +56,9 @@ const id = useId()
 const fixed: { [key: string]: unknown } = { ...props.block.filters }
 if (props.block.record_filter && props.recordKey !== undefined) fixed[props.block.record_filter] = props.recordKey
 const link = props.block.master
-const shownFilters: FieldSchema[] = table.filters.filter((filter) => !(filter.key in fixed) && filter.key !== link?.filter)
+// A has-many relation's foreign key is the page's record: no choice left to filter by.
+const shownFilters: FieldSchema[] = table.filters.filter((filter) =>
+  !(filter.key in fixed) && filter.key !== link?.filter && filter.key !== props.block.relation?.foreign_key)
 /** Column key → the filter its header shows; those filters stay out of the toolbar. */
 const inline = new Map(table.columns.flatMap((column) => {
   const filter = shownFilters.find((filter) => filter.key === column.props?.filter)
@@ -68,9 +73,17 @@ const waiting = computed(() => !!link && masterKey.value === undefined)
 const masterLabel = ref(props.master?.section ?? link?.block)
 if (props.master && !props.master.section) api.schema(props.master.table.resource).then((schema) => (masterLabel.value = schema.label))
 
+/** A relation manager's `relation` of the page's record: the server narrows the list to it (`via`). */
+const relation = props.block.relation && props.recordKey !== undefined && props.owner
+  ? { ...props.block.relation, resource: props.owner.resource, record: props.recordKey }
+  : undefined
+
+/** A many-to-many relation links and unlinks records of the page's record, if the user may update it. */
+const linking = relation?.kind === 'many_to_many' && props.owner?.canUpdate ? relation : undefined
 /** A new record starts under its parent, e.g. `fill[category_id]=3`: the page's record or the master's row. */
 const parent = computed(() => {
   if (props.block.record_filter && props.recordKey !== undefined) return { [props.block.record_filter]: props.recordKey }
+  if (relation?.foreign_key) return { [relation.foreign_key]: relation.record }
   if (link && masterKey.value !== undefined) return { [link.filter]: masterKey.value }
   return undefined
 })
@@ -120,6 +133,11 @@ const query = computed(() => {
   for (const [param, value] of Object.entries(filters)) if (value !== '') params.set(param, value)
   for (const [key, value] of Object.entries(fixed)) setFixed(params, `filter[${key}]`, value)
   if (link) params.set(`filter[${link.filter}]`, masterKey.value!)
+  if (relation) {
+    params.set('via[resource]', relation.resource)
+    params.set('via[record]', relation.record)
+    params.set('via[relation]', relation.name)
+  }
   return params.toString()
 })
 
@@ -287,6 +305,7 @@ onUnmounted(() => clearTimeout(savedTimer))
 /** The row's buttons (each action or group menu, and a master's Open) would wrap in a shared share: their
  * column gets room for them, guessed per button. */
 const rowButtons = !keyed ? 0 : new Set(recordActions.map((action) => (action.group ? `group:${action.group}` : action.name))).size + (props.block.id ? 1 : 0)
+  + (linking ? 1 : 0)
 const actionsWidth = rowButtons ? `calc(${rowButtons} * 5rem + 1rem)` : undefined
 const fixedWidths = [
   ...(bulkActions.length ? ['2.5rem'] : []), ...(keyed ? ['4rem'] : []), ...table.columns.flatMap((column) => widthOf(column) ?? []), ...(actionsWidth ? [actionsWidth] : []),
@@ -348,6 +367,22 @@ function bulkDisabled(action: ActionSchema) {
   if (selectedCount.value === 0) return true
   if (action.name !== 'delete' || allMatching.value) return false
   return !rows.value.some((record) => selected.value.has(record.id) && record.can.delete)
+}
+
+/** "+ New" makes a record of the relation: a has-many one gets its foreign key; a many-to-many one is attached instead. */
+const creates = props.schema.can.create && (!relation || !!relation.foreign_key)
+const toAttach = ref<Key | null>(null)
+
+async function attach() {
+  if (!linking || toAttach.value === null) return
+  await api.attach(linking.resource, linking.record, linking.name, props.schema.resource, [toAttach.value])
+  toAttach.value = null
+}
+
+async function detach(record: Record) {
+  if (!linking) return
+  await api.detach(linking.resource, linking.record, linking.name, props.schema.resource, [record.id])
+  flash.value = t('{record} detached.', { record: nameOf(record) })
 }
 
 /** The table's list query without paging: an action given it (export) works on every page of what the table shows. */
@@ -604,6 +639,8 @@ const openId = computed(() => {
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
                 @click="router.openRecord(schema, record.id, block.form_mode)">{{ t('Open') }}</button>
               <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
+              <button v-if="linking" class="panel-button" data-variant="ghost" :aria-label="t('Detach {record}', { record: nameOf(record) })"
+                @click="detach(record)">{{ t('Detach') }}</button>
             </td>
           </tr>
           <tr v-if="result && !rows.length" data-part="empty">
@@ -633,7 +670,12 @@ const openId = computed(() => {
             @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
         </template>
         <span v-else>{{ t('{count} rows', { count: result.meta.total }) }}</span>
-        <button v-if="schema.can.create" class="panel-button" data-variant="ghost" @click="router.openForm(schema, null, parent, block.form_mode)">{{ t('+ New') }}</button>
+        <button v-if="creates" class="panel-button" data-variant="ghost" @click="router.openForm(schema, null, parent, block.form_mode)">{{ t('+ New') }}</button>
+      </p>
+      <p v-if="linking" class="panel-actions" data-part="attach">
+        <RelationshipSelect v-model="toAttach" :options-url="api.relationOptionsUrl(linking.resource, linking.record, linking.name)"
+          :label="t('Attach {label}', { label: schema.label })" />
+        <button class="panel-button" :disabled="toAttach === null" @click="attach">{{ t('Attach') }}</button>
       </p>
     </template>
   </div>
