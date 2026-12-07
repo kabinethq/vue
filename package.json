@@ -31,7 +31,7 @@
     "vue": "3.6.0-rc.18"
   },
   "dependencies": {
-    "@kabinet/api": "workspace:^",
+    "@kabinet/api": "^0.1.0",
     "reka-ui": "3.0.0-alpha.1"
   },
   "devDependencies": {
