@@ -17,9 +17,9 @@ npm install -D vite @vitejs/plugin-vue
 
 ```ts
 import '@kabinet/vue/style.css'
-import { createKabinet, RelationshipSelect, Select } from '@kabinet/vue'
+import { createKabinet, MorphToSelect, RelationshipSelect, Select } from '@kabinet/vue'
 
-createKabinet({ components: { Select, RelationshipSelect } }).mount('#app')
+createKabinet({ components: { Select, RelationshipSelect, MorphToSelect } }).mount('#app')
 ```
 
 The panel calls the API under `/kabinet` on its own origin. If the backend mounts it elsewhere, say so with `base`

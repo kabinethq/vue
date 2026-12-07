@@ -21,9 +21,9 @@ npm install -D vite @vitejs/plugin-vue
 ```ts
 // main.ts
 import '@kabinet/vue/style.css'
-import { createKabinet, RelationshipSelect, Select } from '@kabinet/vue'
+import { createKabinet, MorphToSelect, RelationshipSelect, Select } from '@kabinet/vue'
 
-createKabinet({ components: { Select, RelationshipSelect } }).mount('#app')
+createKabinet({ components: { Select, RelationshipSelect, MorphToSelect } }).mount('#app')
 ```
 
 ```ts

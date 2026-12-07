@@ -35,6 +35,7 @@ export { default as Progress } from './ui/Progress.vue'
 // Not built into the renderer: an app registers them, as it would its own components.
 export { default as Select } from './Select.vue'
 export { default as RelationshipSelect } from './RelationshipSelect.vue'
+export { default as MorphToSelect } from './MorphToSelect.vue'
 
 /** The panel, ready to mount: `createKabinet({ base, components, overrides, realtime }).mount('#app')`. */
 export function createKabinet(options: PanelOptions = {}) {

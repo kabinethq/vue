@@ -4,7 +4,8 @@
 import { t } from './i18n'
 import { shallowRef, watch } from 'vue'
 import { api, type AuditEvent, type Option, type PanelSchema, type Record } from './api'
-import type { FieldSchema, JsonValue } from './renderer/protocol'
+import type { Protocol } from '@kabinet/api'
+import type { FieldSchema } from './renderer/protocol'
 import { ago, moment } from './display'
 
 const props = defineProps<{ schema: PanelSchema; record: Record }>()
@@ -32,10 +33,11 @@ function what(event: AuditEvent) {
 const field = (key: string): FieldSchema | undefined => props.schema.form.find((field) => field.key === key)
 const label = (key: string) => String(field(key)?.props?.label ?? key)
 
-/** A Select's value by its option's label; a Repeater's by its number of rows; anything else as it came. */
-function value(key: string, value: JsonValue) {
+/** A Select's value by its option's label; a Repeater's by its number of rows; a morph's as its type and key; anything else as it came. */
+function value(key: string, value: Protocol.FieldValue) {
   if (value === null) return '—'
   if (Array.isArray(value)) return value.length === 1 ? '1 row' : `${value.length} rows`
+  if (typeof value === 'object') return `${value.type} ${value.key}`
   const options = field(key)?.props?.options as Option[] | undefined
   return options?.find((option) => option.value === value)?.label ?? String(value)
 }
