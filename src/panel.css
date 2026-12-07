@@ -280,6 +280,11 @@
   .panel-select[data-placeholder] > :first-child { color: var(--panel-muted); }
   .panel-combobox input { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; outline: none; padding: 0; }
   .panel-combobox button { font: inherit; color: var(--panel-muted); background: none; border: 0; padding: 0 2px; cursor: pointer; }
+  .panel-combobox[data-multiple] { flex-wrap: wrap; gap: 4px 6px; }
+  .panel-combobox [data-part='chip'] {
+    display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 8px; border-radius: var(--panel-radius);
+    background: color-mix(in srgb, var(--panel-accent) 14%, transparent); white-space: nowrap;
+  }
   [data-part='icon'] { color: var(--panel-muted); }
 
   .panel-popup {

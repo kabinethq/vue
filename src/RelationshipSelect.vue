@@ -4,7 +4,8 @@
 // filtering off), and the current value's label is looked up by `?value=`, so an edit form never
 // loads every option just to name the one it has. With `depends` (the values of the fields its options
 // depend on) both requests carry `depends[...]`; when a parent changes the list reloads, and a value
-// the server no longer offers is cleared, which in turn clears this field's own children.
+// the server no longer offers is cleared, which in turn clears this field's own children. With `multiple` (the
+// records a many-to-many relationship links) the value is a list of keys, shown as chips before the search.
 import { t } from './i18n'
 import {
   ComboboxAnchor, ComboboxCancel, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator,
@@ -13,18 +14,22 @@ import {
 import { computed, ref, shallowRef, useId, watch } from 'vue'
 import { api, type Depends, type Key, type Option } from './api'
 
-const model = defineModel<Key | null>()
+const model = defineModel<Key | Key[] | null>()
 const props = defineProps<{
-  label?: string; required?: boolean; optionsUrl: string; depends?: Depends; readonly?: boolean; error?: string
+  label?: string; required?: boolean; optionsUrl: string; depends?: Depends; readonly?: boolean; error?: string; multiple?: boolean
 }>()
 const id = useId()
 
 const options = shallowRef<Option[]>([])
 /** The selected option, kept even when a search no longer lists it. */
 const current = shallowRef<Option | null>(null)
+/** `multiple`: the selected options, as chips, kept the same way. */
+const picked = shallowRef<Option[]>([])
+// `multiple` lists the search's options only: its picks are the chips.
 const shown = computed(() =>
-  current.value && !options.value.some((o) => o.value === current.value!.value) ? [current.value, ...options.value] : options.value,
+  !props.multiple && current.value && !options.value.some((o) => o.value === current.value!.value) ? [current.value, ...options.value] : options.value,
 )
+const keys = () => (Array.isArray(model.value) ? model.value : [])
 
 let latest = 0
 async function load(search: string) {
@@ -50,14 +55,32 @@ function typeSearch(input: string, { reason }: { reason: ComboboxInputChangeReas
 }
 
 function pick(value: unknown) {
+  if (props.multiple) {
+    const values = value as Key[]
+    const known = [...picked.value, ...options.value]
+    picked.value = values.map((v) => known.find((o) => o.value === v)!).filter(Boolean)
+    model.value = values
+    text.value = ''
+    return
+  }
   current.value = shown.value.find((o) => o.value === value) ?? null
   model.value = current.value?.value ?? null
+}
+
+function unpick(value: Key) {
+  picked.value = picked.value.filter((o) => o.value !== value)
+  model.value = keys().filter((v) => v !== value)
 }
 
 const labelOf = (value: unknown) => shown.value.find((o) => o.value === value)?.label ?? ''
 
 load('')
-if (model.value != null) {
+// ponytail: one `?value=` per linked record; a list endpoint for labels when forms link many.
+if (props.multiple) {
+  Promise.all(keys().map((value) => api.options(props.optionsUrl, { value }))).then((found) => {
+    picked.value = found.flatMap(([option]) => (option ? [option] : []))
+  })
+} else if (typeof model.value === 'string') {
   api.options(props.optionsUrl, { value: model.value, depends: props.depends }).then(([option]) => {
     current.value = option ?? null
     if (text.value === '') text.value = option?.label ?? ''
@@ -69,8 +92,9 @@ let checking = 0
 watch(() => JSON.stringify(props.depends ?? {}), async () => {
   load(searched)
   const value = model.value
+  // ponytail: a many-to-many field keeps its picks when a parent changes
   const check = ++checking
-  if (value == null) return
+  if (typeof value !== 'string') return
   const [option] = await api.options(props.optionsUrl, { value, depends: props.depends })
   // Still offered; or a newer parent value, or the user's own pick, has come since.
   if (option || check !== checking || model.value !== value) return
@@ -83,12 +107,16 @@ watch(() => JSON.stringify(props.depends ?? {}), async () => {
 <template>
   <div class="panel-field" :data-state="error ? 'invalid' : undefined">
     <label data-part="label" :for="id">{{ label }}</label>
-    <ComboboxRoot :model-value="model ?? null" :filter="null" :disabled="readonly" :display-value="labelOf" open-on-click
-      @update:model-value="pick">
-      <ComboboxAnchor class="panel-combobox" data-part="control">
-        <ComboboxInput :id="id" :model-value="text" :placeholder="t('Search…')" :required="required" :aria-invalid="error ? true : undefined"
-          @update:model-value="typeSearch" />
-        <ComboboxCancel v-if="!required && model != null" data-part="clear" :aria-label="t('Clear')">×</ComboboxCancel>
+    <ComboboxRoot :model-value="multiple ? keys() : model ?? null" :multiple="multiple" :filter="null" :disabled="readonly"
+      :display-value="multiple ? () => text : labelOf" open-on-click @update:model-value="pick">
+      <ComboboxAnchor class="panel-combobox" data-part="control" :data-multiple="multiple || undefined">
+        <span v-for="o in picked" v-show="multiple" :key="o.value" data-part="chip">
+          {{ o.label }}
+          <button v-if="!readonly" type="button" :aria-label="t('Remove {label}', { label: o.label })" @pointerdown.stop @click.stop="unpick(o.value)">×</button>
+        </span>
+        <ComboboxInput :id="id" :model-value="text" :placeholder="t('Search…')" :required="required && !(multiple && picked.length)"
+          :aria-invalid="error ? true : undefined" @update:model-value="typeSearch" />
+        <ComboboxCancel v-if="!multiple && !required && model != null" data-part="clear" :aria-label="t('Clear')">×</ComboboxCancel>
         <ComboboxTrigger data-part="icon" :aria-label="t('Show options')">▾</ComboboxTrigger>
       </ComboboxAnchor>
       <ComboboxPortal>
