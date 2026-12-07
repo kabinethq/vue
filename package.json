@@ -1,6 +1,6 @@
 {
   "name": "@kabinet/vue",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Headless, schema-driven panel for kabinet backends, on Vue Vapor.",
   "license": "MIT",
   "homepage": "https://kabinethq.com",
@@ -25,7 +25,9 @@
     "*.css"
   ],
   "scripts": {
-    "build": "vue-tsc --noEmit"
+    "build": "vue-tsc --noEmit",
+    "build:dist": "vite build && KABINET_PLUGIN_DIR=$PWD/dist/plugins/uk pnpm --filter @kabinet/locale-uk build && KABINET_PLUGIN_DIR=$PWD/dist/plugins/ledger pnpm --filter @kabinet/theme-ledger build",
+    "prepack": "pnpm build:dist"
   },
   "peerDependencies": {
     "vue": "3.6.0-rc.18"
@@ -38,6 +40,12 @@
     "reka-ui": "3.0.0-alpha.1"
   },
   "devDependencies": {
+    "@kabinet/locale-uk": "workspace:*",
+    "@kabinet/realtime-centrifugo": "workspace:*",
+    "@kabinet/realtime-pusher": "workspace:*",
+    "@kabinet/theme-ledger": "workspace:*",
+    "@lucide/icons": "1.76.0",
+    "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",
     "vite": "8.4.1",
     "vue": "3.6.0-rc.18",
@@ -45,6 +53,7 @@
   },
   "files": [
     "src",
+    "dist",
     "README.md",
     "LICENSE"
   ],

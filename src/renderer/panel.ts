@@ -20,10 +20,14 @@ export interface PanelOptions {
   loginNote?: string
   /** Icons the backend may name, such as a menu item's: `[Package, Truck]` from '@lucide/icons'. */
   icons?: IconData[]
+  /** Looks up an icon the backend names that `icons` lacks, such as `name => import(...)`: loaded when first drawn. */
+  iconLoader?: (name: string) => Promise<IconData | undefined>
   /** Packages that add to the panel itself, such as page tabs. */
   plugins?: KabinetPlugin[]
   /** Visual themes the user may pick in their menu, besides the default; runtime plugins add theirs. */
   themes?: PanelTheme[]
+  /** The path the panel's pages sit under on their host, such as `/admin`; the host's root by default. */
+  basePath?: string
   /** The panel's language until the backend names its own (bootstrap `locale`); the browser's by default. */
   locale?: string
 }

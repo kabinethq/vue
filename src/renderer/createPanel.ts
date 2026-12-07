@@ -1,7 +1,7 @@
 import { createVaporApp, vaporInteropPlugin, type VaporComponent } from 'vue'
 import { createRegistry, LoginNoteKey, PluginsKey, RegistryKey, type PanelOptions } from './panel'
 import { RealtimeKey } from '../realtime'
-import { registerIcons } from '../icons'
+import { loadIconsWith, registerIcons } from '../icons'
 import TextInput from './components/TextInput.vue'
 import MarkdownEditor from './components/MarkdownEditor.vue'
 import RichEditor from './components/RichEditor.vue'
@@ -32,6 +32,7 @@ export function createPanel(root: VaporComponent, options: PanelOptions = {}, ro
   app.provide(LoginNoteKey, options.loginNote ?? '')
   app.provide(PluginsKey, options.plugins ?? [])
   registerIcons(options.icons ?? [])
+  if (options.iconLoader) loadIconsWith(options.iconLoader)
   for (const plugin of options.plugins ?? []) registerIcons(plugin.icons ?? [])
   for (const plugin of options.plugins ?? []) plugin.install?.(app)
   return app

@@ -68,7 +68,15 @@ function parse(url: string): Route {
   return route
 }
 
-const address = () => location.pathname + location.search
+// The panel's pages may sit under a path of the host (`/admin`): routes and `url`s leave it out, the address bar has it.
+let basePath = ''
+const address = () => {
+  const path = location.pathname
+  const inside = path === basePath || path.startsWith(`${basePath}/`)
+  return (inside ? path.slice(basePath.length) || '/' : path) + location.search
+}
+/** A panel URL as the address bar shows it, for links. */
+export const href = (url: string) => (url.startsWith('/') ? basePath + url : url)
 const pathOf = (url: string) => new URL(url, location.origin).pathname
 const isListParam = (param: string) => ['page', 'per_page', 'sort', 'search'].includes(param) || param.startsWith('filter[')
 const fillQuery = (fill: Fill = {}) => new URLSearchParams(Object.entries(fill).map(([key, value]) => [`fill[${key}]`, value]))
@@ -223,7 +231,7 @@ export class Router {
   private write(entry: Entry, replace: boolean) {
     this.entry = entry
     if (!this.shown.value) return
-    history[replace ? 'replaceState' : 'pushState'](this.state(), '', this.url)
+    history[replace ? 'replaceState' : 'pushState'](this.state(), '', href(this.url))
     remember()
   }
 
@@ -275,7 +283,7 @@ export function show(router: Router, { replace = false } = {}) {
   // The entry under this one is another tab's, not the page under its dialog: closing the dialog can't be Back.
   router.entry = { ...router.entry, overlay: false }
   current.value = router
-  history[replace ? 'replaceState' : 'pushState'](router.state(), '', router.url)
+  history[replace ? 'replaceState' : 'pushState'](router.state(), '', href(router.url))
   remember()
 }
 
@@ -310,7 +318,7 @@ addEventListener('popstate', () => {
   const state = (history.state ?? {}) as Entry & { router?: string }
   const router = routers.get(state.router!) ?? current.value
   if (!asked && router === current.value && router.changed()) {
-    history.pushState(here.state, '', here.url)
+    history.pushState(here.state, '', href(here.url))
     return void askToLeave().then((yes) => {
       if (!yes) return
       asked = true
@@ -327,3 +335,10 @@ addEventListener('popstate', () => {
 /** Where a dialog's form puts a reader of its current values, for "Open as page"; unset without changes. */
 export type Draft = { values?: () => Values | undefined }
 export const DraftKey: InjectionKey<Draft> = Symbol('draft')
+
+/** Puts the panel's pages under `path` (`/admin`): the router reads the address again without it. */
+export function setBasePath(path: string) {
+  basePath = path.replace(/\/+$/, '')
+  current.value.restore(address(), current.value.entry)
+  remember()
+}

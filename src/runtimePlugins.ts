@@ -26,12 +26,13 @@ const SHARED = Symbol.for('kabinet.shared')
 
 /**
  * Loads the plugins a list names (`["tabs/"]`: each a folder with its `plugin.json`, relative to the list) and
- * gives them to `createKabinet({ plugins })`. A plugin that fails to load is left out; the panel works without it.
+ * gives them to `createKabinet({ plugins })`. The list is a URL of that JSON, or the folders themselves (relative
+ * to the page). A plugin that fails to load is left out; the panel works without it.
  * Needs a browser with several import maps (Chrome 133+, Safari 18.4+).
  */
-export async function loadPlugins(listUrl: string): Promise<KabinetPlugin[]> {
-  const list = new URL(listUrl, location.href)
-  const folders: string[] = await fetch(list).then(response => response.json())
+export async function loadPlugins(listUrl: string | string[]): Promise<KabinetPlugin[]> {
+  const list = new URL(typeof listUrl === 'string' ? listUrl : '', location.href)
+  const folders: string[] = typeof listUrl === 'string' ? await fetch(list).then(response => response.json()) : listUrl
   share()
   const loaded = await Promise.all(folders.map(folder => load(new URL(folder, list)).catch(error => {
     console.error(`kabinet: plugin ${folder} not loaded`, error)

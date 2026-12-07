@@ -4,6 +4,7 @@
 import Icon from './Icon.vue'
 import NavItems from './NavItems.vue'
 import type { NavNode } from './navTree'
+import { href } from './router'
 
 /** `nested`: inside a group, where pages and resources go unparted. */
 defineProps<{ nodes: NavNode[]; active: string; navigate: (event: MouseEvent, path: string) => void; nested?: boolean }>()
@@ -16,7 +17,7 @@ defineProps<{ nodes: NavNode[]; active: string; navigate: (event: MouseEvent, pa
       v-bind="/^https?:/i.test(node.path) ? { target: '_blank', rel: 'noopener' } : {}">
       <Icon v-if="node.icon" :name="node.icon" />{{ node.label }}
     </a>
-    <a v-else-if="node.kind === 'link'" :href="node.path" data-part="link"
+    <a v-else-if="node.kind === 'link'" :href="href(node.path)" data-part="link"
       :data-state="node.path === active ? 'active' : undefined" @click="navigate($event, node.path)">
       <Icon v-if="node.icon" :name="node.icon" />{{ node.label }}
     </a>

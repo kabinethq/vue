@@ -6,6 +6,7 @@ import App from './App.vue'
 import { offerThemes } from './themes'
 import Outdated from './Outdated.vue'
 import { addMessages, setLocale } from './i18n'
+import { setBasePath } from './router'
 
 export { useComponent, FieldKeyKey, FormErrorsKey, type KabinetPlugin, type PanelOptions, type Zone, type Registry } from './renderer/panel'
 // For custom components and pages: the panel's reactive state over the @kabinet/api client, which they import
@@ -40,6 +41,7 @@ export { default as MorphToSelect } from './MorphToSelect.vue'
 /** The panel, ready to mount: `createKabinet({ base, components, overrides, realtime }).mount('#app')`. */
 export function createKabinet(options: PanelOptions = {}) {
   setBase(options.base ?? '/kabinet')
+  if (options.basePath) setBasePath(options.basePath)
   offerThemes([...options.themes ?? [], ...(options.plugins ?? []).flatMap(plugin => plugin.themes ?? [])])
   for (const plugin of options.plugins ?? []) addMessages(plugin.messages ?? {})
   setLocale(options.locale)
