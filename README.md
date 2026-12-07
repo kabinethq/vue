@@ -37,8 +37,6 @@ compiling in the app keeps compiler and runtime in step, and needs no lib-mode b
 `pnpm build` here only type-checks (`vue-tsc --noEmit`). The app needs `resolve.dedupe: ['vue']`
 (one Vue for the app, the panel and Reka UI).
 
-`"private": true`: not published.
-
 ## License
 
 TBD.
