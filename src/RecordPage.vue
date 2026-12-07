@@ -96,7 +96,13 @@ const ready = computed(() => props.id === null || record.value !== null)
 
   <Dialog v-else :title="title" :variant="mode" @close="close">
     <template #header>
-      <button class="panel-button" data-variant="ghost" @click="openAsPage">{{ t('Open as page') }}</button>
+      <button type="button" class="panel-button" data-variant="ghost" data-part="open-as-page"
+        :aria-label="t('Open as page')" :title="t('Open as page')" @click="openAsPage">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+      </button>
     </template>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
     <Blocks v-if="ready" :blocks="blocks" :context="context" />
