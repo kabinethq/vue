@@ -147,6 +147,18 @@
   .panel-field [data-part='error'] { color: var(--panel-danger); font-size: 0.85rem; font-weight: 500; }
   .panel-field [data-part='hint'] { color: var(--panel-muted); font-size: 0.8rem; }
   .panel-field textarea[data-part='control'] { font-family: ui-monospace, monospace; min-height: 8lh; resize: vertical; }
+  /* A rich editor: the border is the control's, the focus its editable child's (Tiptap's). */
+  [data-kind='RichEditor'] [data-part='control']:focus-within { border-color: var(--panel-accent); box-shadow: var(--panel-ring); }
+  [data-kind='RichEditor'] [data-part='control'] > [contenteditable] { min-height: 8lh; outline: none; overflow-wrap: anywhere; }
+  [data-kind='RichEditor'] [data-part='control'] :is(p, ul, ol, blockquote, pre, h2, h3) { margin: 0 0 0.5em; }
+  [data-kind='RichEditor'] [data-part='control'] blockquote { padding-left: 0.75em; border-left: 3px solid var(--panel-border); color: var(--panel-muted); }
+  [data-kind='RichEditor'] [data-part='toolbar'] { display: flex; flex-wrap: wrap; gap: 2px; }
+  [data-kind='RichEditor'] [data-part='toolbar'] button {
+    min-width: 2rem; padding: 2px 6px; border: 1px solid transparent; border-radius: 4px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  [data-kind='RichEditor'] [data-part='toolbar'] button:hover { background: color-mix(in srgb, var(--panel-muted) 12%, transparent); }
+  [data-kind='RichEditor'] [data-part='toolbar'] button[aria-pressed='true'] { border-color: var(--panel-border); background: color-mix(in srgb, var(--panel-accent) 14%, transparent); }
+  [data-kind='RichEditor'] [data-part='toolbar'] button:focus-visible { outline: 2px solid var(--panel-accent); outline-offset: 1px; }
   /* A component this bundle doesn't have: its value, as text, never editable. */
   .panel-field output[data-part='control'] { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--panel-muted); }
 

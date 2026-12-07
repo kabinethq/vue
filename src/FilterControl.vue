@@ -38,9 +38,9 @@ const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addD
   </div>
   <fieldset v-else-if="filter.component === 'RangeFilter'" class="panel-field panel-range">
     <span data-part="label">{{ label }}</span>
-    <input data-part="control" type="number" :placeholder="t('min')" :aria-label="t('{label} min', { label })" :value="values[`${param}[min]`] ?? ''"
+    <input data-part="control" type="number" :step="filter.props?.decimal ? 'any' : 1" :placeholder="t('min')" :aria-label="t('{label} min', { label })" :value="values[`${param}[min]`] ?? ''"
       @change="emit('set', `${param}[min]`, ($event.target as HTMLInputElement).value)" />
-    <input data-part="control" type="number" :placeholder="t('max')" :aria-label="t('{label} max', { label })" :value="values[`${param}[max]`] ?? ''"
+    <input data-part="control" type="number" :step="filter.props?.decimal ? 'any' : 1" :placeholder="t('max')" :aria-label="t('{label} max', { label })" :value="values[`${param}[max]`] ?? ''"
       @change="emit('set', `${param}[max]`, ($event.target as HTMLInputElement).value)" />
   </fieldset>
   <fieldset v-else-if="filter.component === 'DateRangeFilter'" class="panel-field panel-range">

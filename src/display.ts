@@ -100,5 +100,7 @@ export function display(component: string, value: unknown, options: Option[] = [
   if (kind === 'Number' && typeof value === 'number') return number.format(value)
   if (kind === 'Date' && typeof value === 'string') return value.includes('T') ? moment(value, zone) : date(value)
   if (kind === 'Badge') return options.find((o) => o.value === value)?.label ?? value
+  // A to-many relation's titles, such as a supplier's `products.name`.
+  if (Array.isArray(value)) return value.length ? new Intl.ListFormat(locale.value, { style: 'short', type: 'unit' }).format(value.map(String)) : '—'
   return value
 }

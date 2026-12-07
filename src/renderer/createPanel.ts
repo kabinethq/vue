@@ -4,6 +4,8 @@ import { RealtimeKey } from '../realtime'
 import { registerIcons } from '../icons'
 import TextInput from './components/TextInput.vue'
 import MarkdownEditor from './components/MarkdownEditor.vue'
+import RichEditor from './components/RichEditor.vue'
+import CodeEditor from './components/CodeEditor.vue'
 import NumberInput from './components/NumberInput.vue'
 import DatePicker from './components/DatePicker.vue'
 import DateTimePicker from './components/DateTimePicker.vue'
@@ -16,7 +18,7 @@ import FileUpload from './components/FileUpload.vue'
 import ImageUpload from './components/ImageUpload.vue'
 import Repeater from './components/Repeater.vue'
 
-const builtins = { TextInput, MarkdownEditor, NumberInput, DatePicker, DateTimePicker, Toggle, CheckboxList, Password, FileInput, KeyValue, FileUpload, ImageUpload, Repeater }
+const builtins = { TextInput, MarkdownEditor, RichEditor, CodeEditor, NumberInput, DatePicker, DateTimePicker, Toggle, CheckboxList, Password, FileInput, KeyValue, FileUpload, ImageUpload, Repeater }
 
 /**
  * Creates the panel app. The panel's own components are Vapor; the standard widgets come from
