@@ -178,6 +178,10 @@
     background: color-mix(in srgb, var(--panel-muted) 4%, var(--panel-surface));
   }
   .panel-repeater [data-part='remove'], .panel-repeater [data-part='add'] { justify-self: start; }
+  .panel-builder [data-part='row-header'] { display: flex; gap: 4px; align-items: center; }
+  .panel-builder [data-part='block'] { margin-right: auto; font-size: 0.9rem; }
+  .panel-builder [data-part='row-header'] .panel-button { padding: 2px 8px; }
+  .panel-builder [data-part='add'] { display: flex; flex-wrap: wrap; gap: 6px; }
   /* The list's own star marks the list; a row field's comes from its own fieldset. */
   .panel-fieldset[data-state='required'] .panel-repeater .panel-fieldset:not([data-state='required']) [data-part='label']::after { content: none; }
 
