@@ -11,6 +11,7 @@ import RecordActions from './RecordActions.vue'
 import RecordDeletion from './RecordDeletion.vue'
 import RecordHistory from './RecordHistory.vue'
 import CustomCell from './CustomCell.vue'
+import HtmlContent from './HtmlContent.vue'
 
 const props = defineProps<{ schema: PanelSchema; record: Record }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
@@ -50,6 +51,8 @@ function text(entry: (typeof entries)[number]) {
             :href="fileUrl(schema.resource, record.id, entry.key)">{{ text(entry) }}</a>
           <img v-else-if="entry.component === 'ImageEntry' && record.values[entry.key] != null" data-part="image"
             :src="fileUrl(schema.resource, record.id, entry.key, record.version)" :alt="String(record.values[entry.key])" />
+          <HtmlContent v-else-if="entry.component === 'HtmlEntry' && typeof record.values[entry.key] === 'string'"
+            :html="String(record.values[entry.key])" />
           <template v-else-if="entry.component === 'TableEntry'">
             <p v-if="!rows(entry.key).length" data-part="empty">—</p>
             <div v-else data-part="scroll">
