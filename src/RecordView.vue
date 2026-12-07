@@ -1,0 +1,84 @@
+<script setup vapor lang="ts">
+// An `infolist` block: the page's record read-only, one entry per value (the server has already dropped
+// the entries this user may not see), with what may be done to it: its record actions, Edit, Delete /
+// Restore; below, its history when the resource is audited (34). Values render as the table's cells do;
+// a missing one (no related record) is "—".
+import { ref } from 'vue'
+import { fileUrl, type PanelSchema, type Record } from './api'
+import { display } from './display'
+import RecordActions from './RecordActions.vue'
+import RecordDeletion from './RecordDeletion.vue'
+import RecordHistory from './RecordHistory.vue'
+import CustomCell from './CustomCell.vue'
+
+const props = defineProps<{ schema: PanelSchema; record: Record }>()
+const emit = defineEmits<{ close: []; edit: [] }>()
+const entries = props.schema.infolist ?? []
+const actions = props.schema.actions.filter((action) => action.target === 'record').map((action) => action.name)
+/** A refused delete or restore: the server's reason. */
+const refused = ref('')
+
+/** A TableEntry's columns. */
+const columnsOf = (entry: (typeof entries)[number]) => ('entries' in entry.props ? entry.props.entries : [])
+type RowEntry = ReturnType<typeof columnsOf>[number]
+/** A TableEntry's rows: its value is a list of flat rows (`[]` when there are none). */
+const rows = (key: string) => (Array.isArray(props.record.values[key]) ? props.record.values[key] : []) as { [key: string]: unknown }[]
+const cellText = (entry: RowEntry, value: unknown) =>
+  value == null && entry.component !== 'BooleanEntry' ? '—' : display(entry.component, value, 'options' in entry.props ? entry.props.options : [])
+
+function text(entry: (typeof entries)[number]) {
+  const value = props.record.values[entry.key]
+  const shown = props.record.display?.[entry.key]
+  if (shown !== undefined) return shown
+  return value == null && entry.component !== 'BooleanEntry' ? '—' : display(entry.component, value, 'options' in entry.props ? entry.props.options : [])
+}
+</script>
+
+<template>
+  <section class="panel-card" data-part="view">
+    <p v-if="record.trashed === true" class="panel-notice" data-part="trashed-mark">Deleted. Restore it to change it.</p>
+    <RecordActions v-if="actions.length" :schema="schema" :record="record" :names="actions" />
+    <dl class="panel-infolist">
+      <div v-for="entry in entries" :key="entry.key" data-part="entry" :data-kind="entry.component"
+        :data-empty="record.values[entry.key] == null || undefined">
+        <dt>{{ entry.props.label }}</dt>
+        <dd>
+          <span v-if="entry.component === 'BadgeEntry' && record.values[entry.key] != null" data-part="badge"
+            :data-value="record.values[entry.key]">{{ text(entry) }}</span>
+          <a v-else-if="entry.component === 'FileEntry' && record.values[entry.key] != null" data-part="file"
+            :href="fileUrl(schema.resource, record.id, entry.key)">{{ text(entry) }}</a>
+          <img v-else-if="entry.component === 'ImageEntry' && record.values[entry.key] != null" data-part="image"
+            :src="fileUrl(schema.resource, record.id, entry.key, record.version)" :alt="String(record.values[entry.key])" />
+          <template v-else-if="entry.component === 'TableEntry'">
+            <p v-if="!rows(entry.key).length" data-part="empty">—</p>
+            <div v-else data-part="scroll">
+              <table class="panel-table" data-part="rows">
+                <thead><tr><th v-for="cell in columnsOf(entry)" :key="cell.key" :data-kind="cell.component">{{ cell.props.label }}</th></tr></thead>
+                <tbody>
+                  <tr v-for="(row, index) in rows(entry.key)" :key="index">
+                    <td v-for="cell in columnsOf(entry)" :key="cell.key" :data-kind="cell.component">
+                      <span v-if="cell.component === 'BadgeEntry' && row[cell.key] != null" data-part="badge" :data-value="row[cell.key]">{{ cellText(cell, row[cell.key]) }}</span>
+                      <template v-else>{{ cellText(cell, row[cell.key]) }}</template>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
+          <CustomCell v-else-if="entry.component.includes('/')" :name="entry.component" :bind="entry.props"
+            :value="record.values[entry.key]" :record="record" />
+          <template v-else>{{ text(entry) }}</template>
+        </dd>
+      </div>
+    </dl>
+    <p class="panel-actions">
+      <!-- `_can` only hides what would fail; the server checks again. -->
+      <button v-if="record.can.update" class="panel-button" @click="emit('edit')">Edit</button>
+      <RecordDeletion :schema="schema" :record="record" @deleted="emit('close')"
+        @refused="(message: string) => (refused = message)" />
+      <button class="panel-button" data-variant="ghost" @click="emit('close')">Close</button>
+    </p>
+    <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
+    <RecordHistory v-if="schema.audit" :schema="schema" :record="record" />
+  </section>
+</template>

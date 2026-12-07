@@ -1,0 +1,99 @@
+<script setup vapor lang="ts">
+// A `form` block: creates or edits one record (from 05, without live validation). Remounted per
+// record, by key, so useForm starts from that record. The page around it carries the title.
+import { inject, nextTick, onScopeDispose, provide, ref, useTemplateRef } from 'vue'
+import type { JsonValue, ResourceSchema } from './renderer/protocol'
+import { useForm } from './renderer/useForm'
+import FormFields from './FormFields.vue'
+import RecordDeletion from './RecordDeletion.vue'
+import { api, FormRecordKey, Stale, type Invalid, type Record, type Values } from './api'
+import { recordInput, useFormSync } from './recordForm'
+import { DraftKey, useRouter, type Fill } from './router'
+
+const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill }>()
+const emit = defineEmits<{ saved: [Record]; close: [] }>()
+const form = useForm(props.schema.form, props.record?.values ?? defaults())
+// A form page opened from a dialog starts from what was typed there; the dialog's form offers it while changed.
+const router = useRouter()
+Object.assign(form.values, router.takeDraft())
+const draft = inject(DraftKey, undefined)
+// A plain copy: history can't clone the form's reactive rows.
+if (draft) draft.values = () => (form.dirty.value ? JSON.parse(JSON.stringify(form.values)) as Values : undefined)
+provide(FormRecordKey, { resource: props.schema.resource, record: props.record })
+const saving = ref(false)
+/** Deleted, or saved as a new record: nothing left to lose. */
+const done = ref(false)
+onScopeDispose(router.holdChanges(() => form.dirty.value && !done.value))
+const canEdit = props.record?.can.update ?? true
+const trashed = props.record?.trashed === true
+/** A refused delete or restore: the server's reason. */
+const refused = ref('')
+/** Someone else changed the record since it loaded: Reload rereads it, and the form remounts with it,
+ * dropping what was typed (no merging, on purpose). */
+const stale = ref('')
+
+/** A new record starts from the fields' declared defaults, then the URL's `fill` (a relation manager's
+ * parent) for fields the form has: anything else in the URL is ignored. It stays editable.
+ * A switch has no "unset" look: it shows off, so it starts as `false` — otherwise the form would send
+ * `null` for what the user sees as off. */
+function defaults() {
+  const values: { [key: string]: JsonValue } = Object.fromEntries(props.schema.form.filter((field) => field.component === 'Toggle').map((field) => [field.key, false]))
+  for (const field of props.schema.form) if (field.props?.default !== undefined) values[field.key] = field.props.default
+  for (const field of props.schema.form) if (props.fill?.[field.key] !== undefined) values[field.key] = props.fill[field.key]!
+  return values
+}
+
+const input = () => recordInput(props.schema.form, form, props.record)
+useFormSync(props.schema.resource, props.record?.id ?? null, props.schema.form, form, input, props.record?.values ?? null)
+
+const section = useTemplateRef<HTMLElement>('section')
+/** The first invalid field may be out of view (a long form, a dialog): bring it in and put the cursor there. */
+function showFirstError() {
+  const field = section.value?.querySelector<HTMLElement>("[data-state='invalid']")
+  field?.scrollIntoView({ block: 'center' })
+  field?.querySelector<HTMLElement>("[aria-invalid='true'], input, select, textarea, button")?.focus({ preventScroll: true })
+}
+
+async function save() {
+  saving.value = true
+  try {
+    const saved = props.record
+      ? await api.update(props.schema.resource, props.record.id, input(), props.record.version)
+      : await api.create(props.schema.resource, input())
+    for (const key of Object.keys(form.errors)) delete form.errors[key]
+    done.value = true
+    emit('saved', saved)
+  } catch (error) {
+    if (error instanceof Stale) return void (stale.value = error.message)
+    if (!(error as Invalid).errors) throw error
+    form.fail((error as Invalid).errors)
+    await nextTick()
+    showFirstError()
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <section ref="section" class="panel-card" data-part="form">
+    <p v-if="trashed" class="panel-notice" data-part="trashed-mark">Deleted. Restore it to change it.</p>
+    <p v-else-if="!canEdit" class="panel-notice">You can view this record but not change it.</p>
+    <!-- The whole form is disabled when the record can't be changed. -->
+    <fieldset class="panel-fieldset" :disabled="!canEdit">
+      <FormFields :fields="schema.form" :form="form" />
+    </fieldset>
+    <p class="panel-actions">
+      <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save">Save</button>
+      <!-- A restored record reloads, and the form remounts editable. -->
+      <RecordDeletion v-if="record" :schema="schema" :record="record" :disabled="saving" @deleted="done = true; emit('close')"
+        @refused="(message: string) => (refused = message)" />
+      <button class="panel-button" data-variant="ghost" @click="emit('close')">Close</button>
+    </p>
+    <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
+    <p v-if="stale" class="panel-notice" role="alert" data-state="warning">
+      {{ stale }}
+      <button class="panel-button" data-part="reload" @click="api.touch(schema.resource)">Reload</button>
+    </p>
+  </section>
+</template>

@@ -1,0 +1,94 @@
+import { inject, shallowRef } from 'vue'
+import { api, Stale, type ActionSchema, type Effect, type Invalid, type Key, type Record, type Values } from './api'
+import { usePanelEvents } from './events'
+import { RegistryKey } from './renderer/panel'
+import { resourcePath, useRouter, type Router } from './router'
+
+/** An outcome: a line of text, the run's failures one per line, and the file it made, if any. `stale`: the record
+ * changed under the action, the notice offers a reload. */
+export type Notice = { text: string; warning: boolean; lines?: string[]; file?: { name: string; url: string }; stale?: boolean }
+
+/** A `modal` effect's dialog, one for the whole panel (App shows it). */
+export const modal = shallowRef<{ title: string; component: string; props: object } | null>(null)
+/** An outcome whose component is gone with the record it closed (a record action's `deleted`): App shows it. */
+export const flash = shallowRef('')
+
+/** The record actions this user may run on the record now, as its `can.actions` says; a server that doesn't say
+ * offers them all while the record may be changed. Hiding only spares a refusal: the server checks again. */
+export function allowedActions(record: Record, actions: ActionSchema[]) {
+  const allowed = 'actions' in record.can ? record.can.actions : undefined
+  return allowed ? actions.filter((action) => allowed.includes(action.name)) : record.can.update ? actions : []
+}
+
+/** Running actions from a table or an `actions` block: the one waiting in ActionDialog, and the last outcome. */
+export function useActions() {
+  const pending = shallowRef<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void> } | null>(null)
+  const notice = shallowRef<Notice | null>(null)
+  const registry = inject(RegistryKey, {})
+  const events = usePanelEvents()
+  const router = useRouter()
+
+  /** Asks first when the action has a form or a question; otherwise runs it right away. */
+  function start(action: ActionSchema, title: string, run: (values: Values) => Promise<void>) {
+    // From the dialog, a stale record closes it and lands in the notice with its Reload: the form can't fix it.
+    if (action.form?.length || action.confirm) pending.value = { action, title, run: (values) => run(values).catch((error) => {
+      if (!(error instanceof Stale)) throw error
+      fail(error)
+    }) }
+    else run({}).catch(fail)
+  }
+
+  /** Does what the action's answer asks for (README §1), then says `done` unless the effect says something itself.
+   * `record`: the record a record action ran on, which `deleted` closes if it is open. */
+  async function settle(effect: Effect | undefined, done: string, record?: { resource: string; id: Key }) {
+    notice.value = { text: effect?.type === 'message' ? effect.message : done, warning: false }
+    flash.value = ''
+    switch (effect?.type) {
+      case 'open':
+        return router.openRecord(await api.schema(effect.resource), effect.record)
+      case 'download':
+        return download(effect.url, effect.name)
+      case 'event':
+        return events.emit(effect.name, effect.payload)
+      case 'modal':
+        if (registry[effect.component]) modal.value = effect
+        else console.warn(`Action effect: component "${effect.component}" is not registered`)
+        return
+      case 'deleted':
+        // Closing the record unmounts this notice with it: the panel says it instead.
+        if (record && closeRecord(router, record.resource, record.id)) [notice.value, flash.value] = [null, 'Deleted.']
+        else notice.value = { text: 'Deleted.', warning: false }
+    }
+  }
+
+  function fail(error: unknown) {
+    const errors = (error as Invalid).errors
+    const text = errors ? Object.values(errors).map((messages) => messages[0]).join(' ') : String((error as Error).message)
+    notice.value = { text, warning: true, stale: error instanceof Stale }
+  }
+
+  /** Rereads the resource everywhere (the page's record, its tables), dropping the stale notice. */
+  function reload(resource: string) {
+    notice.value = null
+    api.touch(resource)
+  }
+
+  return { pending, notice, start, settle, fail, reload }
+}
+
+/** A same-origin link with `download` saves the file without leaving the page. */
+function download(url: string, name: string) {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+}
+
+/** Closes the record's form or view page, a dialog or a page of its own, if it is open; says whether it was. */
+function closeRecord(router: Router, resource: string, id: Key) {
+  const { overlay, form } = router.route.value
+  if (overlay?.resource === resource && overlay.id === id) router.closeOverlay()
+  else if (form?.resource === resource && form.id === id) router.go(resourcePath(resource))
+  else return false
+  return true
+}

@@ -1,0 +1,103 @@
+<script setup vapor lang="ts">
+// A resource's create / edit / view screen: the `pages.create` / `pages.edit` / `pages.view` tree around
+// its record, either
+// as a page of its own or in a Reka `Dialog` (centred for `modal`, a side panel for `drawer`).
+// Mounted per form, by key; the dialog is always open while mounted, and any close request
+// (Escape, the overlay, Close) leaves the URL that opened it.
+import { computed, onBeforeUnmount, provide, shallowRef, watch } from 'vue'
+import Dialog from './ui/Dialog.vue'
+import { api, revisions, type FormMode, type Key, type PanelSchema, type Record } from './api'
+import { DraftKey, formPath, resourcePath, useRouter, type Draft, type Fill } from './router'
+import { flash } from './useActions'
+import { usePageTitle } from './pageTitle'
+import Blocks, { type RecordContext } from './Blocks.vue'
+
+/** `view`: the record's view page (an infolist) instead of its form. */
+const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; mode: FormMode; view?: boolean }>()
+
+const record = shallowRef<Record | null>(null)
+const version = shallowRef(0)
+const failure = shallowRef('')
+
+// The form loads the full record (a list row holds only the table's columns), and again whenever
+// the record may have changed: saving stale values would undo what an action did. The view page loads
+// its own shape of it: the entries, related records by name.
+watch(() => revisions[props.schema.resource], async () => {
+  if (props.id === null) return
+  try {
+    record.value = await (props.view ? api.view : api.record)(props.schema.resource, props.id)
+    version.value++
+  } catch (error) {
+    failure.value = (error as Error).message
+  }
+}, { immediate: true })
+
+// "Open as page" takes what was typed in the dialog's form along.
+const router = useRouter()
+const draft: Draft = {}
+provide(DraftKey, draft)
+// A dialog can't stay open in a hidden tab (a modal holds the whole page): it goes, its typed values wait in the
+// entry, and it opens with them when the tab is back.
+onBeforeUnmount(() => {
+  if (props.mode !== 'page' && !router.shown.value && router.route.value.overlay) router.entry.draft = draft.values?.()
+})
+const openAsPage = () =>
+  router.openAsPage(formPath({ resource: props.schema.resource, id: props.id, fill: props.fill, view: props.view }), draft.values?.())
+
+const close = () => (props.mode === 'page' ? router.go(resourcePath(props.schema.resource)) : router.closeOverlay())
+
+const context = computed<RecordContext>(() => ({
+  schema: props.schema,
+  record: record.value,
+  version: version.value,
+  fill: props.fill,
+  // An edit keeps the saved record, its new `_version` with it (it reloads through `revisions` too); a create
+  // turns into the new record's edit form.
+  saved: (saved) => {
+    if (props.id === null) {
+      router.showCreated({ resource: props.schema.resource, id: saved.id })
+      return void (flash.value = 'Created.')
+    }
+    record.value = saved
+    version.value++
+    flash.value = 'Saved.'
+  },
+  close,
+  edit: () => router.openForm(props.schema, props.id, undefined, props.mode),
+}))
+
+/** The resource, then the record by its title (`#key` while it loads, or from a server without titles). */
+const title = computed(() => {
+  if (props.id === null) return `${props.schema.label} · New`
+  const name = record.value?.title ?? `#${props.id}`
+  return `${props.schema.label} · ${props.view ? name : `Edit ${name}`}`
+})
+// The browser tab leads with the record: several tabs of one resource tell apart by their start.
+usePageTitle(() => {
+  if (props.id === null) return `New · ${props.schema.label}`
+  if (!record.value?.title) return props.schema.label
+  return `${props.view ? '' : 'Edit '}${record.value.title} · ${props.schema.label}`
+})
+
+const blocks = computed(() => {
+  if (props.id === null) return props.schema.pages.create
+  return props.view ? props.schema.pages.view ?? [] : props.schema.pages.edit
+})
+const ready = computed(() => props.id === null || record.value !== null)
+</script>
+
+<template>
+  <section v-if="mode === 'page'" class="panel-page">
+    <h1>{{ title }}</h1>
+    <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
+    <Blocks v-if="ready" :blocks="blocks" :context="context" />
+  </section>
+
+  <Dialog v-else :title="title" :variant="mode" @close="close">
+    <template #header>
+      <button class="panel-button" data-variant="ghost" @click="openAsPage">Open as page</button>
+    </template>
+    <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
+    <Blocks v-if="ready" :blocks="blocks" :context="context" />
+  </Dialog>
+</template>

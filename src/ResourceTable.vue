@@ -1,0 +1,631 @@
+<script setup vapor lang="ts">
+// A `table` block: a resource's table, rendered from `schema.table`. The list state (page, sort,
+// search, filters) lives only here, on the client (concept §13.3), so several tables on one page
+// don't share it; the server gets it as a query string. The block may fix some filters (hidden
+// here) and pick which of `schema.actions` it offers: buttons on each row, a bar for the selected
+// rows, and buttons above the table for standalone ones. A click on a row opens it (its view page,
+// else its form) the way the resource wants, except in a master table
+// (one with an `id`): there it selects the row for the details, and a button in the row opens it.
+// A column with `props.filter` shows that filter in its header (a popover) instead of the toolbar, so
+// the active filters are also listed above the table as chips.
+import { computed, inject, onUnmounted, reactive, ref, shallowRef, useId, watch, watchEffect } from 'vue'
+import Checkbox from './ui/Checkbox.vue'
+import Popover from './ui/Popover.vue'
+import type { FieldSchema } from './renderer/protocol'
+import type { JsonValue } from './renderer/protocol'
+import {
+  api, revisions, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
+  type Record, type Run, type TableBlock,
+} from './api'
+import { applicable } from './renderer/expr'
+import { display, number } from './display'
+import CustomCell from './CustomCell.vue'
+import CellEdit from './CellEdit.vue'
+import { useRouter } from './router'
+import { PluginsKey } from './renderer/panel'
+import { allowedActions, flash, useActions } from './useActions'
+import ActionButtons from './ActionButtons.vue'
+import ActionDialog from './ActionDialog.vue'
+import FilterControl from './FilterControl.vue'
+import PanelSelect from './PanelSelect.vue'
+
+/** `recordKey`: the page's record, for a relation manager's `record_filter`. `master`: a detail's master
+ * table and its section's label; `below`: the tables chained under this one, if it's a master. */
+const props = defineProps<{
+  schema: PanelSchema
+  block: TableBlock
+  recordKey?: Key
+  master?: { table: TableBlock; section?: string }
+  below: string[]
+}>()
+const router = useRouter()
+const table = props.schema.table
+/** A table without keys (`keyed: false`) lists rows that can't be opened, picked or acted on: they're told apart by
+ * their place on the page. */
+const keyed = table.keyed !== false
+/** An unpaged table (`paginated: false`) gets every row at once: no pager. */
+const paged = table.paginated !== false
+/** Element ids must stay unique with several tables on a page. */
+const id = useId()
+
+/** The block's fixed filters, and the relation manager's: always sent, never shown. */
+const fixed: { [key: string]: unknown } = { ...props.block.filters }
+if (props.block.record_filter && props.recordKey !== undefined) fixed[props.block.record_filter] = props.recordKey
+const link = props.block.master
+const shownFilters: FieldSchema[] = table.filters.filter((filter) => !(filter.key in fixed) && filter.key !== link?.filter)
+/** Column key → the filter its header shows; those filters stay out of the toolbar. */
+const inline = new Map(table.columns.flatMap((column) => {
+  const filter = shownFilters.find((filter) => filter.key === column.props?.filter)
+  return filter ? [[column.key, filter] as const] : []
+}))
+const toolbarFilters = shownFilters.filter((filter) => ![...inline.values()].includes(filter))
+
+/** A detail's parent: the row selected in its master; until there is one, the detail has nothing to show. */
+const masterKey = computed(() => (link ? router.route.value.select[link.block] : undefined))
+const waiting = computed(() => !!link && masterKey.value === undefined)
+/** The hint names the master by its section's label, else by its resource's. */
+const masterLabel = ref(props.master?.section ?? link?.block)
+if (props.master && !props.master.section) api.schema(props.master.table.resource).then((schema) => (masterLabel.value = schema.label))
+
+/** A new record starts under its parent, e.g. `fill[category_id]=3`: the page's record or the master's row. */
+const parent = computed(() => {
+  if (props.block.record_filter && props.recordKey !== undefined) return { [props.block.record_filter]: props.recordKey }
+  if (link && masterKey.value !== undefined) return { [link.filter]: masterKey.value }
+  return undefined
+})
+
+/** This table is a master: its row clicks select, in the URL, for the details anywhere on the page. */
+const chosen = computed(() => (props.block.id ? router.route.value.select[props.block.id] : undefined))
+function choose(id: Key) {
+  router.selectRow(props.block.id!, chosen.value === id ? null : id, props.below)
+}
+
+/** `{ price: { min: 5 } }` → `filter[price][min]=5`, the shape the filter UI sends. */
+function setFixed(params: URLSearchParams, param: string, value: unknown) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const [key, nested] of Object.entries(value)) if (nested !== undefined) setFixed(params, `${param}[${key}]`, nested)
+  } else params.set(param, String(value))
+}
+
+/** The resource's own index table keeps its list state in the URL; a table among others on a page, or under a
+ * record, keeps it here only. */
+const inUrl = router.route.value.resource === props.schema.resource && !router.route.value.form && !props.recordKey && !link && !props.block.id
+const fromUrl = inUrl ? router.listQuery() : new URLSearchParams()
+
+const page = ref(Number(fromUrl.get('page')) || 1)
+const perPage = ref(Number(fromUrl.get('per_page')) || table.per_page)
+const sort = ref(fromUrl.get('sort') ?? '') // `price`, `-price` or none
+const search = ref(fromUrl.get('search') ?? '')
+/** Filter values keyed by their query parameter, e.g. `filter[price][min]`. Blank means unset. */
+const filters = reactive<{ [param: string]: string }>(
+  Object.fromEntries([...fromUrl].filter(([param]) => shownFilters.some((filter) => param.startsWith(`filter[${filter.key}]`)))),
+)
+
+const result = shallowRef<ListPage | null>(null)
+const errors = shallowRef<Errors | null>(null)
+
+// Another master row is another list: its first page, not the old one's page number. Declared before
+// the loading watch, so the reload already asks for page 1.
+watch(masterKey, () => {
+  page.value = 1
+  allMatching.value = false
+})
+
+const query = computed(() => {
+  if (waiting.value) return null
+  const params = new URLSearchParams(paged ? { page: String(page.value), per_page: String(perPage.value) } : {})
+  if (sort.value) params.set('sort', sort.value)
+  if (search.value) params.set('search', search.value)
+  for (const [param, value] of Object.entries(filters)) if (value !== '') params.set(param, value)
+  for (const [key, value] of Object.entries(fixed)) setFixed(params, `filter[${key}]`, value)
+  if (link) params.set(`filter[${link.filter}]`, masterKey.value!)
+  return params.toString()
+})
+
+// Only what differs from the defaults goes in the URL: a fresh index stays a bare path.
+if (inUrl) {
+  watch(query, () => {
+    const list = new URLSearchParams()
+    if (page.value > 1) list.set('page', String(page.value))
+    if (perPage.value !== table.per_page) list.set('per_page', String(perPage.value))
+    if (sort.value) list.set('sort', sort.value)
+    if (search.value) list.set('search', search.value)
+    for (const [param, value] of Object.entries(filters)) if (value !== '') list.set(param, value)
+    router.setListQuery(list)
+  })
+}
+
+/** A reload keeps the old rows until the new ones come; only one slower than this dims them, so a quick
+ * answer doesn't flicker. */
+const SLOW_MS = 150
+const slow = ref(false)
+let latest = 0
+/** A request is out; `quiet`: the next load is a `refresh`, which never dims the rows. */
+let loading = false
+let quiet = false
+/** Bumped by `refresh`: the same query again. */
+const ticks = ref(0)
+// `revisions`: the same query again after a save or an action changed rows, here or in another block.
+watch([query, () => revisions[props.schema.resource], ticks], async ([query]) => {
+  const request = ++latest
+  const dims = !quiet
+  quiet = false
+  slow.value = false
+  if (query === null) return void (result.value = null)
+  loading = true
+  const timer = dims ? setTimeout(() => (slow.value = request === latest), SLOW_MS) : undefined
+  try {
+    const page = await api.records(props.schema.resource, new URLSearchParams(query))
+    if (request !== latest) return // a slower, older answer mustn't win
+    result.value = page
+    errors.value = null
+  } catch (error) {
+    if (!(error as Invalid).errors) throw error
+    if (request === latest) errors.value = (error as Invalid).errors
+  } finally {
+    clearTimeout(timer)
+    if (request === latest) [slow.value, loading] = [false, false]
+  }
+}, { immediate: true })
+
+// `table.refresh` (30): the shown page again every N seconds, but only while nobody is looking at something
+// else or working on these rows: not in a hidden tab, under a dialog (a form, an action's), with rows selected,
+// or while a request is out. Rows keep their elements by key, so only a new row fades in.
+if (table.refresh) {
+  const timer = setInterval(() => {
+    if (document.hidden || !router.shown.value || loading || selectedCount.value > 0 || document.querySelector('[role="dialog"]')) return
+    quiet = true
+    ticks.value++
+  }, table.refresh * 1000)
+  onUnmounted(() => clearInterval(timer))
+}
+
+// A named table tells the page what it selects (`filter[…]`, `search`), for the metrics linked to it (30).
+if (props.block.id) {
+  const block = props.block.id
+  watchEffect(() => {
+    const params = new URLSearchParams(query.value ?? '')
+    for (const param of ['page', 'per_page', 'sort']) params.delete(param)
+    router.tables[block] = params.toString()
+  })
+  onUnmounted(() => delete router.tables[block])
+}
+
+
+/** Anything that changes which rows match starts again from page 1, and "all matching" no longer means the same rows. */
+function narrow(apply: () => void) {
+  apply()
+  page.value = 1
+  allMatching.value = false
+}
+
+function toggleSort(column: FieldSchema) {
+  if (!column.props?.sortable) return
+  const key = column.key
+  narrow(() => (sort.value = sort.value === key ? `-${key}` : sort.value === `-${key}` ? '' : key))
+}
+
+function ariaSort(key: string) {
+  return sort.value === key ? 'ascending' : sort.value === `-${key}` ? 'descending' : undefined
+}
+
+let typing: ReturnType<typeof setTimeout> | undefined
+function typeSearch(text: string) {
+  clearTimeout(typing)
+  typing = setTimeout(() => narrow(() => (search.value = text.trim())), 300)
+}
+
+const paramsOf = (filter: FieldSchema) => Object.keys(filters).filter((param) => param.startsWith(`filter[${filter.key}]`))
+const isActive = (filter: FieldSchema) => paramsOf(filter).some((param) => filters[param] !== '')
+const parentsOf = (filter: FieldSchema) => (filter.props?.depends_on as string[] | undefined) ?? []
+
+/** Unsets a filter and, down the chain, the filters that depend on it (the server forbids cycles). */
+function clear(filter: FieldSchema) {
+  for (const param of paramsOf(filter)) filters[param] = ''
+  for (const child of shownFilters) if (parentsOf(child).includes(filter.key)) clear(child)
+}
+
+/** A changed parent resets its children: their old value may no longer be among their options. */
+function setFilter(filter: FieldSchema, param: string, value: string) {
+  if ((filters[param] ?? '') === value) return
+  narrow(() => {
+    for (const child of shownFilters) if (parentsOf(child).includes(filter.key)) clear(child)
+    filters[param] = value
+  })
+}
+
+function clearAll() {
+  narrow(() => shownFilters.forEach(clear))
+}
+
+/** The server's own text for the value (`_display`) wins over the client's formatting. */
+const cell = (column: FieldSchema, record: Record) =>
+  record.display?.[column.key] ?? display(column.component, record.values[column.key], column.component === 'BadgeColumn' ? options(column) : [])
+
+function summary(key: string) {
+  const values = result.value?.summaries[key]
+  if (!values) return ''
+  const format = (value: number | null | undefined) => (value == null ? '—' : number.format(value))
+  return Object.entries(values).map(([name, value]) => `${name} ${format(value)}`).join(' · ')
+}
+
+const offered = props.block.actions
+const actions = !keyed ? [] : offered ? props.schema.actions.filter((action) => offered.includes(action.name)) : props.schema.actions
+const recordActions = actions.filter((action) => action.target === 'record')
+const bulkActions = actions.filter((action) => action.target === 'bulk')
+const standaloneActions = actions.filter((action) => action.target === 'standalone')
+
+/** `table-layout: fixed` takes a column's `width` as given; the rest share what is left. Below the sum of the
+ * fixed widths and a floor for each of the others, the table scrolls inside its block instead of squeezing. */
+const SHARED_MIN = '6rem'
+const widthOf = (column: FieldSchema) => column.props?.width as string | undefined
+
+/** The form field a column's cell edits (`edit`), when this user may change it on this record; the server checks
+ * again. */
+function editField(column: FieldSchema, record: Record) {
+  const key = column.props?.edit as string | undefined
+  const field = key ? props.schema.form.find((field) => field.key === key) : undefined
+  return keyed && field && record.can.update && field.props?.readonly !== true ? field.key : undefined
+}
+/** What plugins add to each cell (`table.cell`). */
+const cellParts = (inject(PluginsKey) ?? []).flatMap((plugin) => plugin.zones?.['table.cell'] ?? [])
+/** The cell whose edit is open, as `record id` + column key: one at a time. */
+const editing = ref<string | null>(null)
+const cellOf = (record: Record, column: FieldSchema) => `${record.id}/${column.key}`
+/** The cell just saved: it lights up for a moment, and the toast says so (for a screen reader too). */
+const saved = ref<string | null>(null)
+let savedTimer: ReturnType<typeof setTimeout> | undefined
+function cellSaved(record: Record, column: FieldSchema) {
+  editing.value = null
+  saved.value = cellOf(record, column)
+  flash.value = `${column.props?.label ?? column.key} of ${nameOf(record)} saved.`
+  clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => (saved.value = null), 1200)
+}
+onUnmounted(() => clearTimeout(savedTimer))
+/** The row's buttons (each action or group menu, and a master's Open) would wrap in a shared share: their
+ * column gets room for them, guessed per button. */
+const rowButtons = !keyed ? 0 : new Set(recordActions.map((action) => (action.group ? `group:${action.group}` : action.name))).size + (props.block.id ? 1 : 0)
+const actionsWidth = rowButtons ? `calc(${rowButtons} * 5rem + 1rem)` : undefined
+const fixedWidths = [
+  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyed ? ['4rem'] : []), ...table.columns.flatMap((column) => widthOf(column) ?? []), ...(actionsWidth ? [actionsWidth] : []),
+]
+const sharedColumns = table.columns.filter((column) => !widthOf(column)).length
+const minWidth = `calc(${[...fixedWidths, `${sharedColumns} * ${SHARED_MIN}`].join(' + ')})`
+
+const selected = shallowRef(new Set<Key>())
+/** Every record the list query matches is selected, on every page (29): bulk actions send the query, not ids. */
+const allMatching = ref(false)
+// A keyless row has only `values` and `display`; everything that reads its `id`, `can` or `title` waits on `keyed`.
+const rows = computed(() => (result.value?.data ?? []) as Record[])
+const total = computed(() => result.value?.meta.total ?? 0)
+const isSelected = (id: Key) => allMatching.value || selected.value.has(id)
+const allSelected = computed(() => rows.value.length > 0 && rows.value.every((record) => isSelected(record.id)))
+const selectedCount = computed(() => (allMatching.value ? total.value : selected.value.size))
+/** The page is all picked, but the list holds more: offer them all. */
+const offerAll = computed(() => allMatching.value || (allSelected.value && total.value > rows.value.length))
+/** The select-all box: checked, unchecked, or `indeterminate` while only some rows are picked. */
+const selectAllState = computed(() => (allSelected.value ? true : selected.value.size > 0 ? 'indeterminate' : false))
+
+/** Unpicking a row while all match leaves "all matching": the rest of this page stays picked. */
+function toggle(id: Key) {
+  const next = allMatching.value ? new Set(rows.value.map((record) => record.id)) : new Set(selected.value)
+  allMatching.value = false
+  if (!next.delete(id)) next.add(id)
+  selected.value = next
+}
+
+function toggleAll() {
+  selected.value = allSelected.value ? new Set() : new Set(rows.value.map((record) => record.id))
+  allMatching.value = false
+}
+
+function clearSelection() {
+  selected.value = new Set()
+  allMatching.value = false
+}
+
+const { pending, notice, start, settle, fail, reload } = useActions()
+
+/** A record by its title, else by its key. */
+const nameOf = (record: Record) => record.title ?? `#${record.id}`
+
+/** The row's actions: those the server says this user may run on it now (`can.actions`); a server that doesn't
+ * say offers them all while the record may be changed. */
+const actionsOf = (record: Record) => allowedActions(record, recordActions)
+
+function runOnRecord(action: ActionSchema, record: Record) {
+  start(action, `${action.label} ${nameOf(record)}`, async (values) => {
+    const effect = await api.recordAction(props.schema.resource, record, action.name, values)
+    await settle(effect, `${action.label} ${nameOf(record)}: done.`, { resource: props.schema.resource, id: record.id })
+  })
+}
+
+/** A bulk action no selected row allows is disabled: today that is Delete, which each row says (`can.delete`).
+ * With "all matching" the rows aren't all here, so the server decides. */
+function bulkDisabled(action: ActionSchema) {
+  if (selectedCount.value === 0) return true
+  if (action.name !== 'delete' || allMatching.value) return false
+  return !rows.value.some((record) => selected.value.has(record.id) && record.can.delete)
+}
+
+/** The table's list query without paging: an action given it (export) works on every page of what the table shows. */
+function listQuery() {
+  const params = new URLSearchParams(query.value ?? '')
+  params.delete('page')
+  params.delete('per_page')
+  return params.toString()
+}
+
+function runStandalone(action: ActionSchema) {
+  start(action, action.label, async (values) => {
+    const answer = await api.standaloneAction(props.schema.resource, action.name, values, listQuery())
+    if ('run' in answer) follow(action, answer.run).catch(fail)
+    else await settle(answer.effect, `${action.label}: done.`)
+  })
+}
+
+function runOnSelected(action: ActionSchema) {
+  // The query is the one at the click; the server reads its records when it runs (a queued one, in the worker).
+  const records = allMatching.value ? { query: listQuery() } : [...selected.value]
+  start(action, `${action.label} · ${selectedCount.value} selected`, async (values) => {
+    const answer = await api.bulkAction(props.schema.resource, action.name, records, values)
+    clearSelection()
+    if ('run' in answer) follow(action, answer.run).catch(fail)
+    else report(action, answer)
+  })
+}
+
+/** Polls a queued action's run, showing progress, until it finishes. */
+async function follow(action: ActionSchema, id: string) {
+  for (;;) {
+    const run = await api.run(id)
+    if (run.status === 'completed' || run.status === 'failed') return report(action, run)
+    notice.value = { text: `${action.label}: ${run.status}, ${run.succeeded + run.failed} of ${run.total}…`, warning: false }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+}
+
+/** The protocol's failure reasons in words; any other reason is shown as it came. */
+const reasons: { [reason: string]: string } = {
+  in_use: 'in use by other records',
+  deleted: 'already deleted',
+  not_deleted: 'not deleted',
+}
+
+function failureText(failure: Failure) {
+  if ('row' in failure) return `Row ${failure.row}: ${Object.values(failure.errors).map((messages) => messages[0]).join(' ')}`
+  return `#${failure.id}: ${reasons[failure.reason] ?? failure.reason}.`
+}
+
+function report(action: ActionSchema, result: BulkResult | Run) {
+  const broke = 'status' in result && result.status === 'failed' ? ' The run stopped on an error.' : ''
+  notice.value = {
+    text: `${action.label}: ${result.succeeded} of ${result.total} done.${broke}`,
+    warning: result.failed > 0 || !!broke,
+    lines: result.failures.map(failureText),
+    file: 'file' in result ? result.file : undefined,
+  }
+  api.touch(props.schema.resource)
+}
+
+/** A filter's current value by key, for the filters that depend on it: chosen, fixed by the block, or the master's row. */
+function filterValue(key: string): string | null {
+  if (filters[`filter[${key}]`]) return filters[`filter[${key}]`]!
+  if (key in fixed) return String(fixed[key])
+  return key === link?.filter ? masterKey.value ?? null : null
+}
+const parentValues = (filter: FieldSchema) => Object.fromEntries(parentsOf(filter).map((key) => [key, filterValue(key)]))
+
+/** Filter options from the schema, narrowed by `depends`, or from the server when the filter has `optionsUrl`:
+ * loaded once, and again whenever a filter it depends on changes. */
+const remoteOptions = reactive<{ [key: string]: Option[] }>({})
+for (const filter of shownFilters) {
+  const url = filter.props?.optionsUrl
+  if (typeof url !== 'string') continue
+  let latest = 0
+  watch(() => JSON.stringify(parentValues(filter)), async () => {
+    const request = ++latest
+    const found = await api.options(url, { depends: parentValues(filter) })
+    if (request === latest) remoteOptions[filter.key] = found // a slower, older answer mustn't win
+  }, { immediate: true })
+}
+const options = (field: FieldSchema) => {
+  const fromSchema = field.props?.options as Option[] | undefined
+  return fromSchema ? applicable(fromSchema, parentValues(field)) : remoteOptions[field.key] ?? []
+}
+const yesNo: Option[] = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
+
+/** What a chip says after the filter's label. */
+function describe(filter: FieldSchema) {
+  const value = filters[`filter[${filter.key}]`]
+  if (filter.component === 'BooleanFilter') return yesNo.find((o) => o.value === value)?.label ?? value
+  if (filter.component === 'RangeFilter') {
+    const min = filters[`filter[${filter.key}][min]`], max = filters[`filter[${filter.key}][max]`]
+    return min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`
+  }
+  return options(filter).find((o) => o.value === value)?.label ?? value
+}
+/** Narrow screens only: the toolbar's filters fold behind a button; the chips still show what is active. */
+const filtersOpen = ref(false)
+const chips = computed(() => shownFilters.filter(isActive).map((filter) => ({ filter, text: `${label(filter)}: ${describe(filter)}` })))
+const perPageOptions: Option[] = (table.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: `${n} / page` }))
+const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
+
+/** The row whose form is open, to mark it. */
+const openId = computed(() => {
+  const form = router.route.value.overlay ?? router.route.value.form
+  return form?.resource === props.schema.resource ? form.id : null
+})
+</script>
+
+<template>
+  <div class="panel-card" data-part="table" :data-state="slow ? 'loading' : undefined">
+    <p v-if="waiting" data-part="hint">Select a row in {{ masterLabel }}</p>
+    <template v-else>
+      <div class="panel-toolbar">
+        <label v-if="table.searchable" class="panel-field">
+          <span data-part="label">Search</span>
+          <input data-part="control" type="search" :value="search" @input="typeSearch(($event.target as HTMLInputElement).value)" />
+        </label>
+        <button v-if="toolbarFilters.length" type="button" class="panel-button" data-variant="ghost" data-part="filters-toggle"
+          :aria-expanded="filtersOpen" :aria-controls="`${id}-filters`" @click="filtersOpen = !filtersOpen">
+          Filters<template v-if="chips.length"> ({{ chips.length }})</template>
+        </button>
+        <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
+          <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
+            :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+        </div>
+      </div>
+
+      <div v-if="chips.length" class="panel-chips" role="group" aria-label="Active filters">
+        <span v-for="chip in chips" :key="chip.filter.key" data-part="chip">
+          {{ chip.text }}
+          <button type="button" data-part="remove" :aria-label="`Remove filter ${chip.text}`"
+            @click="narrow(() => clear(chip.filter))">×</button>
+        </span>
+        <button type="button" class="panel-button" data-variant="ghost" @click="clearAll">Clear all</button>
+      </div>
+
+      <p v-if="standaloneActions.length" class="panel-actions" data-part="standalone">
+        <ActionButtons :actions="standaloneActions" @run="runStandalone" />
+      </p>
+      <!-- The bar shows once rows are picked: until then its buttons would only stand disabled. -->
+      <p v-if="bulkActions.length && selectedCount > 0" class="panel-actions" data-part="bulk">
+        <span>{{ selectedCount }} selected</span>
+        <ActionButtons :actions="bulkActions" :disabled="bulkDisabled" @run="runOnSelected" />
+      </p>
+      <p v-if="bulkActions.length && offerAll" class="panel-notice" data-part="select-all" :data-state="allMatching ? 'all' : 'page'">
+        <template v-if="allMatching">
+          All {{ total }} are selected.
+          <button type="button" class="panel-button" data-variant="ghost" @click="clearSelection">Clear selection</button>
+        </template>
+        <template v-else>
+          All {{ rows.length }} on this page are selected.
+          <button type="button" class="panel-button" data-variant="ghost" @click="allMatching = true">Select all {{ total }}</button>
+        </template>
+      </p>
+      <div v-if="notice" class="panel-notice" role="status" :data-state="notice.warning ? 'warning' : undefined">
+        {{ notice.text }}
+        <button class="panel-button" data-variant="ghost" data-part="dismiss" aria-label="Dismiss" @click="notice = null">×</button>
+        <a v-if="notice.file" :href="notice.file.url" :download="notice.file.name">Download</a>
+        <button v-if="notice.stale" class="panel-button" data-part="reload" @click="reload(schema.resource)">Reload</button>
+        <ul v-if="notice.lines?.length" data-part="lines">
+          <li v-for="line in notice.lines" :key="line">{{ line }}</li>
+        </ul>
+      </div>
+
+      <div v-if="errors" class="panel-notice" data-state="warning">
+        <span v-for="(messages, key) in errors" :key="key">{{ key }}: {{ messages[0] }} </span>
+      </div>
+
+      <div data-part="scroll">
+      <table class="panel-table" :style="{ minWidth }" :aria-busy="slow || undefined">
+        <thead>
+          <tr>
+            <th v-if="bulkActions.length" style="width: 2.5rem">
+              <Checkbox aria-label="Select all rows" :model-value="selectAllState" @update:model-value="toggleAll" />
+            </th>
+            <th v-if="keyed" style="width: 4rem">#</th>
+            <th v-for="column in table.columns" :key="column.key" :style="{ width: widthOf(column) }" :aria-sort="ariaSort(column.key)"
+              :data-sortable="column.props?.sortable ? '' : undefined" :data-kind="column.component">
+              <button v-if="column.props?.sortable" type="button" data-part="sort" @click="toggleSort(column)">
+                {{ label(column) }}
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" data-part="sort-icon">
+                  <path v-if="ariaSort(column.key) !== 'descending'" d="M5 7l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path v-if="ariaSort(column.key) !== 'ascending'" d="M5 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+              </button>
+              <template v-else>{{ label(column) }}</template>
+              <!-- `.stop`: opening the filter isn't sorting by the column. -->
+              <span v-if="inline.has(column.key)" data-part="column-filter" @click.stop>
+                <Popover data-part="filter-trigger" :aria-label="`Filter by ${label(inline.get(column.key)!)}${isActive(inline.get(column.key)!) ? ' (active)' : ''}`"
+                  :data-active="isActive(inline.get(column.key)!) || undefined" content-class="panel-filter-popover">
+                  <template #trigger>
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
+                  </template>
+                  <FilterControl :filter="inline.get(column.key)!" :options="options(inline.get(column.key)!)" :values="filters"
+                    :id="`${id}-${inline.get(column.key)!.key}`"
+                    @set="(param: string, value: string) => setFilter(inline.get(column.key)!, param, value)" />
+                </Popover>
+              </span>
+            </th>
+            <th v-if="actionsWidth" :style="{ width: actionsWidth }"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- A master's row is a control (a click or Enter selects it); any other row opens on click.
+            A deleted row (the `trashed` filter) stays muted even when selected; its checkbox shows the selection. -->
+          <tr v-for="(record, index) in rows" :key="keyed ? record.id : index"
+            :data-state="record.trashed === true ? 'trashed' : chosen === record.id || isSelected(record.id) || openId === record.id ? 'selected' : undefined"
+            :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed ? 0 : undefined"
+            @click="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))"
+            @keydown.enter.self="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))">
+            <!-- `.stop`: picking or running an action isn't opening the row. -->
+            <td v-if="bulkActions.length" @click.stop>
+              <Checkbox :aria-label="`Select ${nameOf(record)}`" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
+            </td>
+            <td v-if="keyed" :title="record.id">{{ record.id }}</td>
+            <td v-for="column in table.columns" :key="column.key" :data-kind="column.component" :title="String(cell(column, record) ?? '')"
+              :data-state="saved === cellOf(record, column) ? 'saved' : undefined">
+              <span v-if="column.component === 'BadgeColumn'" data-part="badge" :data-value="record.values[column.key]">{{ cell(column, record) }}</span>
+              <CustomCell v-else-if="column.component.includes('/')" :name="column.component" :bind="column.props"
+                :value="record.values[column.key]" :record="record" />
+              <template v-else>{{ cell(column, record) }}</template>
+              <component :is="part" v-for="(part, index) in cellParts" :key="index" :schema="schema" :column="column" :record="record" />
+              <!-- `.stop`: editing a cell isn't opening the row. -->
+              <span v-if="editField(column, record)" data-part="cell-edit" @click.stop>
+                <Popover :aria-label="`Change ${column.props?.label ?? column.key} of ${nameOf(record)}`" content-class="panel-cell-popover"
+                  :open="editing === cellOf(record, column)"
+                  @update:open="(open: boolean) => (editing = open ? cellOf(record, column) : null)">
+                  <template #trigger>
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                    </svg>
+                  </template>
+                  <CellEdit :schema="schema" :id="record.id" :field="editField(column, record)!" @close="editing = null"
+                    @saved="cellSaved(record, column)" />
+                </Popover>
+              </span>
+            </td>
+            <!-- `_can` only hides what would fail; the server checks again. -->
+            <td v-if="actionsWidth" data-part="row-actions" @click.stop>
+              <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="`Open ${nameOf(record)}`"
+                @click="router.openRecord(schema, record.id, block.form_mode)">Open</button>
+              <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
+            </td>
+          </tr>
+          <tr v-if="result && !rows.length" data-part="empty">
+            <td :colspan="table.columns.length + (keyed ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
+              No records{{ search || chips.length ? ' match the search and filters' : '' }}.
+              <button v-if="chips.length" type="button" class="panel-button" data-variant="ghost" @click="clearAll">Clear filters</button>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot v-if="rows.length">
+          <tr data-part="summary">
+            <td v-if="bulkActions.length"></td>
+            <td v-if="keyed"></td>
+            <td v-for="column in table.columns" :key="column.key" :data-kind="column.component">{{ summary(column.key) }}</td>
+            <td v-if="actionsWidth"></td>
+          </tr>
+        </tfoot>
+      </table>
+      </div>
+
+      <p v-if="result" class="panel-actions panel-pager">
+        <template v-if="paged">
+          <button class="panel-button" data-variant="ghost" :disabled="result.meta.page <= 1" @click="page--">‹ Prev</button>
+          <span>Page {{ result.meta.page }} of {{ result.meta.last_page }} · {{ result.meta.total }} rows</span>
+          <button class="panel-button" data-variant="ghost" :disabled="result.meta.page >= result.meta.last_page" @click="page++">Next ›</button>
+          <PanelSelect aria-label="Rows per page" :model-value="String(perPage)" :options="perPageOptions"
+            @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
+        </template>
+        <span v-else>{{ result.meta.total }} rows</span>
+        <button v-if="schema.can.create" class="panel-button" data-variant="ghost" @click="router.openForm(schema, null, parent, block.form_mode)">+ New</button>
+      </p>
+    </template>
+  </div>
+  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run"
+    @close="pending = null" />
+</template>

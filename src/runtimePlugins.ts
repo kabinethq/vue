@@ -1,0 +1,77 @@
+// Plugins built apart from the panel and installed next to it: the panel loads them when it starts, no rebuild.
+// A plugin imports `vue`, `@kabinet/vue` and `@kabinet/api` by their bare names and must get the panel's own copies
+// (one reactivity, one router, one inject()). An import map points each name at a tiny module that re-exports the
+// panel's copy, so this works the same under Vite's dev server and in a build, where those copies are bundled.
+import * as vue from 'vue'
+import * as api from '@kabinet/api'
+import * as kabinet from './index'
+import type { KabinetPlugin } from './renderer/panel'
+import { stylesheet } from './themes'
+
+/** `plugin.json` next to a plugin's files, written by its build. Paths are relative to it. Without `module` it is a
+ * theme: only styles, put on the page when the user picks it. */
+interface PluginManifest {
+  name: string
+  /** A theme's name in the user's menu; `name` when absent. */
+  label?: string
+  /** The exact Vue it was compiled for: compiled Vapor templates call Vue's internal helpers. */
+  vue?: string
+  module?: { file: string; integrity?: string }
+  styles?: { file: string; integrity?: string }[]
+}
+
+const SHARED = Symbol.for('kabinet.shared')
+
+/**
+ * Loads the plugins a list names (`["tabs/"]`: each a folder with its `plugin.json`, relative to the list) and
+ * gives them to `createKabinet({ plugins })`. A plugin that fails to load is left out; the panel works without it.
+ * Needs a browser with several import maps (Chrome 133+, Safari 18.4+).
+ */
+export async function loadPlugins(listUrl: string): Promise<KabinetPlugin[]> {
+  const list = new URL(listUrl, location.href)
+  const folders: string[] = await fetch(list).then(response => response.json())
+  share()
+  const loaded = await Promise.all(folders.map(folder => load(new URL(folder, list)).catch(error => {
+    console.error(`kabinet: plugin ${folder} not loaded`, error)
+    return null
+  })))
+  return loaded.filter(plugin => plugin !== null)
+}
+
+async function load(folder: URL): Promise<KabinetPlugin> {
+  const url = new URL('plugin.json', folder)
+  const manifest: PluginManifest = await fetch(url).then(response => response.json())
+  const styles = (manifest.styles ?? []).map(style => ({ href: new URL(style.file, url).href, integrity: style.integrity }))
+  // No code, so no Vue to match: a theme's files load only once it is chosen (`themes.ts`).
+  if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles }] }
+  if (manifest.vue !== vue.version) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
+  document.head.append(...styles.map(style => stylesheet(style.href, style.integrity)))
+  const module = new URL(manifest.module.file, url).href
+  if (manifest.module.integrity) addImportMap({ integrity: { [module]: manifest.module.integrity } })
+  return (await import(/* @vite-ignore */ module)).default
+}
+
+/** Maps the shared names to the panel's copies, once: an import map can't take a name back. */
+function share() {
+  const global = globalThis as Record<symbol, unknown>
+  if (global[SHARED]) return
+  const modules: Record<string, object> = { vue, '@kabinet/vue': kabinet, '@kabinet/api': api }
+  global[SHARED] = modules
+  addImportMap({ imports: Object.fromEntries(Object.entries(modules).map(([name, module]) => [name, reexport(name, module)])) })
+}
+
+/** A module that exports what the panel's copy of `name` does. */
+function reexport(name: string, module: object) {
+  const names = Object.keys(module).filter(key => key !== 'default' && /^[A-Za-z_$][\w$]*$/.test(key))
+  const source = `const m = globalThis[Symbol.for('kabinet.shared')][${JSON.stringify(name)}];\n`
+    + `export const { ${names.join(', ')} } = m;\n`
+    + ('default' in module ? 'export default m.default;\n' : '')
+  return URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+}
+
+function addImportMap(map: object) {
+  const script = document.createElement('script')
+  script.type = 'importmap'
+  script.textContent = JSON.stringify(map)
+  document.head.append(script)
+}

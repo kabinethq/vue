@@ -1,0 +1,101 @@
+<script setup vapor lang="ts">
+// The one block renderer: custom pages and a resource's own screens alike. Containers recurse;
+// `table` blocks fetch their resource's schema (cached per user). `form`, `infolist` and `actions` blocks
+// belong to a resource's create / edit / view page and work on its record, passed down as `context`.
+import { inject, provide, reactive, watchEffect } from 'vue'
+import Tabs from './ui/Tabs.vue'
+import { api, type Block, type PanelSchema, type Record, type TableBlock } from './api'
+import type { Fill } from './router'
+import ResourceTable from './ResourceTable.vue'
+import RecordEditor from './RecordEditor.vue'
+import RecordActions from './RecordActions.vue'
+import RecordView from './RecordView.vue'
+import MetricCard from './MetricCard.vue'
+
+/** The resource page's record: `null` while creating. `version` remounts the form on a reload. */
+export type RecordContext = {
+  schema: PanelSchema
+  record: Record | null
+  version: number
+  /** A new record's starting values from the URL. */
+  fill?: Fill
+  saved: (record: Record) => void
+  close: () => void
+  /** Opens the record's form, shown as its view is. */
+  edit: () => void
+}
+
+const props = defineProps<{ blocks: Block[]; context?: RecordContext }>()
+
+// A master and its details may sit anywhere on the page (another section, grid cell or tab), so every
+// level sees the root's tree, not just its own children.
+const page = inject<Block[]>('page', props.blocks)
+provide('page', page)
+
+/** Every table of the page, with the label of the section it sits in: a detail's hint names its master by it. */
+type Placed = { table: TableBlock; section?: string }
+function tables(blocks: Block[], section?: string): Placed[] {
+  return blocks.flatMap((block): Placed[] => {
+    if (block.type === 'table') return [{ table: block, section }]
+    if (block.type === 'section') return tables(block.children, block.label ?? section)
+    if (block.type === 'grid') return tables(block.children, section)
+    if (block.type === 'tabs') return block.tabs.flatMap((tab) => tables(tab.children, section))
+    return []
+  })
+}
+const placed = tables(page)
+const masterOf = (table: TableBlock) => placed.find((p) => p.table.id !== undefined && p.table.id === table.master?.block)
+/** The named tables fed by `id`, down the whole chain (the server rules out cycles). */
+const chainedBelow = (id: string): string[] =>
+  placed.flatMap(({ table }) => (table.id && table.master?.block === id ? [table.id, ...chainedBelow(table.id)] : []))
+
+/** A grid's `grid-template-columns`. `minmax(0, …)`: a wide child (a table) scrolls inside its cell
+ * instead of stretching the column. */
+function gridColumns(columns: number | number[] | undefined, children: number) {
+  if (Array.isArray(columns)) return columns.map((weight) => `minmax(0, ${weight}fr)`).join(' ')
+  return `repeat(${columns ?? children}, minmax(0, 1fr))`
+}
+
+const schemas = reactive<{ [resource: string]: PanelSchema }>({})
+
+watchEffect(() => {
+  for (const block of props.blocks) {
+    if (block.type === 'table' && !schemas[block.resource]) api.schema(block.resource).then((schema) => (schemas[block.resource] = schema))
+  }
+})
+</script>
+
+<template>
+  <template v-for="(block, index) in blocks" :key="index">
+    <section v-if="block.type === 'section'" class="panel-card" data-part="section">
+      <h2 v-if="block.label">{{ block.label }}</h2>
+      <p v-if="block.description" data-part="description">{{ block.description }}</p>
+      <Blocks :blocks="block.children" :context="context" />
+    </section>
+
+    <div v-else-if="block.type === 'grid'" data-part="grid" :style="{ '--grid-columns': gridColumns(block.columns, block.children.length) }">
+      <Blocks :blocks="block.children" :context="context" />
+    </div>
+
+    <!-- `Tabs` mounts a tab on first open and keeps it: each table keeps its page, search and selection. -->
+    <Tabs v-else-if="block.type === 'tabs'" :labels="block.tabs.map((tab) => tab.label)" v-slot="{ index: tab }">
+      <Blocks :blocks="block.tabs[tab]!.children" :context="context" />
+    </Tabs>
+
+    <!-- A relation manager means nothing without the page's record (a create page). -->
+    <ResourceTable v-else-if="block.type === 'table' && schemas[block.resource] && (!block.record_filter || context?.record)"
+      :schema="schemas[block.resource]!" :block="block" :record-key="context?.record?.id"
+      :master="masterOf(block)" :below="block.id ? chainedBelow(block.id) : []" />
+
+    <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :schema="context.schema"
+      :record="context.record" :fill="context.fill" @saved="context.saved" @close="context.close" />
+
+    <RecordView v-else-if="block.type === 'infolist' && context?.record" :schema="context.schema" :record="context.record"
+      @close="context.close" @edit="context.edit" />
+
+    <RecordActions v-else-if="block.type === 'actions' && context?.record" :schema="context.schema"
+      :record="context.record" :names="block.names" />
+
+    <MetricCard v-else-if="block.type === 'metric'" :block="block" />
+  </template>
+</template>
