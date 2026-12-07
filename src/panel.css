@@ -310,6 +310,8 @@
   }
   .panel-popup [data-part='option'][data-highlighted] { background: color-mix(in srgb, var(--panel-accent) 16%, transparent); }
   .panel-popup [data-part='option'][data-state='checked'] { font-weight: 600; }
+  .panel-popup [data-part='more'] { padding: 6px 10px; border-radius: calc(var(--panel-radius) - 2px); color: var(--panel-muted); cursor: pointer; outline: none; }
+  .panel-popup [data-part='more'][data-highlighted] { background: color-mix(in srgb, var(--panel-accent) 16%, transparent); }
   .panel-popup [data-part='check'] { color: var(--panel-accent-fg); }
   .panel-popup [data-part='empty'] { padding: 6px 10px; color: var(--panel-muted); }
   .panel-popup [data-part='menu-label'] { padding: 6px 10px 2px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--panel-muted); }

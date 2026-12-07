@@ -6,6 +6,7 @@
 // depend on) both requests carry `depends[...]`; when a parent changes the list reloads, and a value
 // the server no longer offers is cleared, which in turn clears this field's own children. With `multiple` (the
 // records a many-to-many relationship links) the value is a list of keys, shown as chips before the search.
+// Options come 50 at a time; the last item, "Show more", appends the next page.
 import { t } from './i18n'
 import {
   ComboboxAnchor, ComboboxCancel, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator,
@@ -32,10 +33,23 @@ const shown = computed(() =>
 const keys = () => (Array.isArray(model.value) ? model.value : [])
 
 let latest = 0
-async function load(search: string) {
+/** The pages loaded so far for the current search, and whether the server has more. */
+let page = 1
+const more = ref(false)
+async function load(search: string, next = false) {
   const request = ++latest
-  const found = await api.options(props.optionsUrl, { search, depends: props.depends })
-  if (request === latest) options.value = found // a slower, older answer mustn't win
+  const wanted = next ? page + 1 : 1
+  const found = await api.optionPage(props.optionsUrl, { search, depends: props.depends, page: wanted })
+  if (request !== latest) return // a slower, older answer mustn't win
+  page = wanted
+  options.value = next ? [...options.value, ...found.data] : found.data
+  more.value = found.more === true
+}
+/** Never a key: keys are strings. */
+const MORE = {}
+function showMore(event: Event) {
+  event.preventDefault() // keeps the list open and picks nothing
+  load(searched, true)
 }
 
 /** The input's text. Held here, not by Reka: Reka writes the label only when the value changes, and the
@@ -127,6 +141,7 @@ watch(() => JSON.stringify(props.depends ?? {}), async () => {
               {{ o.label }}
               <ComboboxItemIndicator data-part="check">✓</ComboboxItemIndicator>
             </ComboboxItem>
+            <ComboboxItem v-if="more" :value="MORE" data-part="more" @select="showMore">{{ t('Show more') }}</ComboboxItem>
           </ComboboxViewport>
         </ComboboxContent>
       </ComboboxPortal>
