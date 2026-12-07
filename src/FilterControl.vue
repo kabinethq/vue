@@ -4,12 +4,27 @@
 import type { FieldSchema } from './renderer/protocol'
 import type { Option } from './api'
 import PanelSelect from './PanelSelect.vue'
+import { addDays, dayOf, fromLocalInput } from './display'
 
 const props = defineProps<{ filter: FieldSchema; options: Option[]; values: { [param: string]: string }; id: string }>()
 const emit = defineEmits<{ set: [param: string, value: string] }>()
 const label = String(props.filter.props?.label ?? props.filter.key)
 const param = `filter[${props.filter.key}]`
 const yesNo: Option[] = [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
+
+// A date range picks days, both shown inclusive; the query takes `from` (inclusive) and `before` (exclusive),
+// and with `time` the moments those days begin for the user.
+const time = props.filter.props?.time === true
+const zone = props.filter.props?.timezone as string | undefined
+const bound = (day: string) => (time ? fromLocalInput(`${day}T00:00`, zone) : day)
+const shownDay = (value: string | undefined) => (value ? (time ? dayOf(value, zone) : value) : '')
+const from = () => shownDay(props.values[`${param}[from]`])
+const to = () => {
+  const before = shownDay(props.values[`${param}[before]`])
+  return before && addDays(before, -1)
+}
+const setFrom = (day: string) => emit('set', `${param}[from]`, day && bound(day))
+const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addDays(day, 1)))
 </script>
 
 <template>
@@ -26,5 +41,12 @@ const yesNo: Option[] = [{ value: 'true', label: 'Yes' }, { value: 'false', labe
       @change="emit('set', `${param}[min]`, ($event.target as HTMLInputElement).value)" />
     <input data-part="control" type="number" placeholder="max" :aria-label="`${label} max`" :value="values[`${param}[max]`] ?? ''"
       @change="emit('set', `${param}[max]`, ($event.target as HTMLInputElement).value)" />
+  </fieldset>
+  <fieldset v-else-if="filter.component === 'DateRangeFilter'" class="panel-field panel-range">
+    <span data-part="label">{{ label }}</span>
+    <input data-part="control" type="date" :aria-label="`${label} from`" :value="from()"
+      @change="setFrom(($event.target as HTMLInputElement).value)" />
+    <input data-part="control" type="date" :aria-label="`${label} to`" :value="to()"
+      @change="setTo(($event.target as HTMLInputElement).value)" />
   </fieldset>
 </template>

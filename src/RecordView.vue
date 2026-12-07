@@ -24,13 +24,13 @@ type RowEntry = ReturnType<typeof columnsOf>[number]
 /** A TableEntry's rows: its value is a list of flat rows (`[]` when there are none). */
 const rows = (key: string) => (Array.isArray(props.record.values[key]) ? props.record.values[key] : []) as { [key: string]: unknown }[]
 const cellText = (entry: RowEntry, value: unknown) =>
-  value == null && entry.component !== 'BooleanEntry' ? '—' : display(entry.component, value, 'options' in entry.props ? entry.props.options : [])
+  value == null && entry.component !== 'BooleanEntry' ? '—' : display(entry.component, value, 'options' in entry.props ? entry.props.options : [], 'timezone' in entry.props ? entry.props.timezone : undefined)
 
 function text(entry: (typeof entries)[number]) {
   const value = props.record.values[entry.key]
   const shown = props.record.display?.[entry.key]
   if (shown !== undefined) return shown
-  return value == null && entry.component !== 'BooleanEntry' ? '—' : display(entry.component, value, 'options' in entry.props ? entry.props.options : [])
+  return value == null && entry.component !== 'BooleanEntry' ? '—' : display(entry.component, value, 'options' in entry.props ? entry.props.options : [], 'timezone' in entry.props ? entry.props.timezone : undefined)
 }
 </script>
 

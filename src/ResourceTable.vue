@@ -18,7 +18,7 @@ import {
   type Record, type Run, type TableBlock,
 } from './api'
 import { applicable } from './renderer/expr'
-import { display, number } from './display'
+import { addDays, date, dayOf, display, number } from './display'
 import CustomCell from './CustomCell.vue'
 import CellEdit from './CellEdit.vue'
 import { useRouter } from './router'
@@ -240,7 +240,7 @@ function clearAll() {
 
 /** The server's own text for the value (`_display`) wins over the client's formatting. */
 const cell = (column: FieldSchema, record: Record) =>
-  record.display?.[column.key] ?? display(column.component, record.values[column.key], column.component === 'BadgeColumn' ? options(column) : [])
+  record.display?.[column.key] ?? display(column.component, record.values[column.key], column.component === 'BadgeColumn' ? options(column) : [], column.props?.timezone as string | undefined)
 
 function summary(key: string) {
   const values = result.value?.summaries[key]
@@ -443,6 +443,16 @@ function describe(filter: FieldSchema) {
   if (filter.component === 'RangeFilter') {
     const min = filters[`filter[${filter.key}][min]`], max = filters[`filter[${filter.key}][max]`]
     return min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`
+  }
+  if (filter.component === 'DateRangeFilter') {
+    // The days the user picked: `before` is the day after the last one, and a moment its start.
+    const zone = filter.props?.timezone as string | undefined
+    const dayOfBound = (value: string) => (filter.props?.time === true ? dayOf(value, zone) : value)
+    const from = filters[`filter[${filter.key}][from]`], before = filters[`filter[${filter.key}][before]`]
+    const shownFrom = from ? date(dayOfBound(from)) : ''
+    const to = before ? date(addDays(dayOfBound(before), -1)) : ''
+    if (shownFrom && to) return `${shownFrom} – ${to}`
+    return shownFrom ? `≥ ${shownFrom}` : `≤ ${to}`
   }
   return options(filter).find((o) => o.value === value)?.label ?? value
 }

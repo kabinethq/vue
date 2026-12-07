@@ -5,6 +5,8 @@ import { registerIcons } from '../icons'
 import TextInput from './components/TextInput.vue'
 import MarkdownEditor from './components/MarkdownEditor.vue'
 import NumberInput from './components/NumberInput.vue'
+import DatePicker from './components/DatePicker.vue'
+import DateTimePicker from './components/DateTimePicker.vue'
 import Toggle from './components/Toggle.vue'
 import CheckboxList from './components/CheckboxList.vue'
 import Password from './components/Password.vue'
@@ -14,7 +16,7 @@ import FileUpload from './components/FileUpload.vue'
 import ImageUpload from './components/ImageUpload.vue'
 import Repeater from './components/Repeater.vue'
 
-const builtins = { TextInput, MarkdownEditor, NumberInput, Toggle, CheckboxList, Password, FileInput, KeyValue, FileUpload, ImageUpload, Repeater }
+const builtins = { TextInput, MarkdownEditor, NumberInput, DatePicker, DateTimePicker, Toggle, CheckboxList, Password, FileInput, KeyValue, FileUpload, ImageUpload, Repeater }
 
 /**
  * Creates the panel app. The panel's own components are Vapor; the standard widgets come from

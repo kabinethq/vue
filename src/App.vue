@@ -15,6 +15,7 @@ import EffectModal from './EffectModal.vue'
 import GlobalSearch from './GlobalSearch.vue'
 import { flash } from './useActions'
 import { look, switcher, switchLook, useTheme } from './theme'
+import { setPanelZone } from './display'
 import { chooseTheme, picker, theme, themes, useThemeSettings } from './themes'
 import { DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from 'reka-ui'
 
@@ -49,6 +50,7 @@ watch(user, async (now, before) => {
   notifications.value = boot.notifications
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
+  setPanelZone(boot.timezone)
   const home = firstPath(menu.value)
   if (home && !route.value.page && !route.value.resource) shownRouter.value.go(home, { replace: true })
 })
