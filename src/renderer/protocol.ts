@@ -9,6 +9,8 @@ type Intersection<U> = (U extends unknown ? (member: U) => void : never) extends
  * narrowing it first (the renderer reads a field's props without knowing its component). */
 export type AnyOf<U> = Partial<Intersection<U>>
 
+// `default` differs by kind: a form field's value, a filter's value as the client sends it (`{ min: '5' }`).
+type WithoutDefault<U> = U extends unknown ? Omit<U, 'default'> : never
 type Field = Protocol.FormField | Protocol.Column | Protocol.Filter
 /** Any field the renderer draws — a form field, a table column or a filter — seen through all their props. */
-export type FieldSchema = { key: string; component: Field['component']; props?: AnyOf<Field['props']> }
+export type FieldSchema = { key: string; component: Field['component']; props?: AnyOf<WithoutDefault<Field['props']>> & { default?: JsonValue } }

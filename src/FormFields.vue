@@ -13,7 +13,7 @@ defineProps<{ fields: FieldSchema[]; form: ReturnType<typeof useForm> }>()
   <form class="panel-form" @submit.prevent>
     <template v-for="field in fields" :key="field.key">
       <fieldset v-if="form.visible(field)" class="panel-fieldset" :disabled="form.readonly(field)"
-        :data-state="form.required(field) ? 'required' : undefined">
+        :data-state="form.required(field) ? 'required' : undefined" :data-width="field.props?.full_width ? 'full' : undefined">
         <Field :field="field" :form="form" />
       </fieldset>
     </template>

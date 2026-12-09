@@ -33,7 +33,7 @@ const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addD
   <div v-if="filter.component === 'BooleanFilter' || filter.component === 'SelectFilter'" class="panel-field">
     <label data-part="label" :for="id">{{ label }}</label>
     <PanelSelect :id="id" :model-value="values[param] || null"
-      :options="filter.component === 'BooleanFilter' ? yesNo() : options" :empty="t('Any')"
+      :options="filter.component === 'BooleanFilter' ? yesNo() : options" :empty="filter.props?.required ? undefined : t('Any')"
       @update:model-value="(value?: string | null) => emit('set', param, value ?? '')" />
   </div>
   <fieldset v-else-if="filter.component === 'RangeFilter'" class="panel-field panel-range">

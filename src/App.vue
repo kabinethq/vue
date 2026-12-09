@@ -17,6 +17,7 @@ import EffectModal from './EffectModal.vue'
 import GlobalSearch from './GlobalSearch.vue'
 import { flash } from './useActions'
 import { look, switcher, switchLook, useTheme } from './theme'
+import { useButtons } from './buttons'
 import { setPanelZone } from './display'
 import { setLocale } from './i18n'
 import { chooseTheme, picker, theme, themes, useThemeSettings } from './themes'
@@ -56,6 +57,7 @@ watch(user, async (now, before) => {
   notifications.value = boot.notifications
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
+  useButtons(boot.buttons)
   setPanelZone(boot.timezone)
   setLocale(boot.locale)
   const home = firstPath(menu.value)

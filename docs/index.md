@@ -329,11 +329,11 @@ meaning; a theme may rely on them. Anything else in the markup may change in a m
 - Classes: `panel-layout`, `-header`, `-nav`, `-main`, `-page`, `-card`, `-table`, `-infolist`, `-metric`, `-progress`,
   `-form`, `-field`, `-fieldset`, `-toggle`, `-checkbox-list`, `-repeater`, `-range`, `-file`, `-button`, `-actions`,
   `-toolbar`, `-pager`, `-chips`, `-notice`, `-toast`, `-select`, `-combobox`, `-checkbox`, `-switch`, `-popup`,
-  `-cell-popover`, `-filter-popover`, `-dialog`, `-overlay`, `-tabs`, `-search`, `-notifications`,
+  `-cell-popover`, `-filter-popover`, `-filters-menu`, `-dialog`, `-overlay`, `-tabs`, `-search`, `-notifications`,
   `-notification-list`, `-login`, `-outdated`.
 - `data-part`: `account`, `add`, `avatar`, `badge`, `bar`, `bell`, `bulk`, `buttons`, `cell-edit`, `change`, `changes`,
   `check`, `chip`, `control`, `count`, `days`, `description`, `dismiss`, `divider`, `dropzone`, `empty`, `entry`,
-  `error`, `file`, `filter-trigger`, `filters`, `filters-toggle`, `form`, `from`, `grid`, `group`, `group-label`,
+  `error`, `file`, `filter-trigger`, `filters`, `filters-menu`, `filters-toggle`, `form`, `from`, `grid`, `group`, `group-label`,
   `header`, `helper`, `hint`, `history`, `icon`, `item`, `label`, `lines`, `link`, `list`, `loading`, `menu-label`, `name`,
   `nav-toggle`, `note`, `option`, `options`, `progress`, `remove`, `results`, `row`, `row-actions`, `rows`, `scroll`,
   `search-trigger`, `section`, `slices`, `sort`, `sort-icon`, `summary`, `tab`, `table`, `theme`, `themes`, `thumb`,
@@ -342,7 +342,7 @@ meaning; a theme may rely on them. Anything else in the markup may change in a m
   `saved`, `selected`, `trashed`, `unread`, `warning`; Reka's `data-highlighted`, `data-disabled`, `data-placeholder`.
 - Other attributes: `data-variant` (`ghost`, `danger`, `alert`, `modal`, `drawer`, `palette`), `data-kind` (the
   schema component, `NumberColumn`), `data-value` (a badge's value), `data-changed`, `data-status`, `data-direction`,
-  `data-align`, `data-nav`, `data-zone`, `data-theme` and `data-kabinet-theme` on `<html>`; ARIA state
+  `data-align`, `data-nav`, `data-resource` (a table's resource), `data-zone`, `data-theme` and `data-kabinet-theme` on `<html>`; ARIA state
   (`aria-selected`, `aria-sort`, `aria-invalid`, `aria-expanded`).
 
 ## Layout

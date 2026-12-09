@@ -26,6 +26,7 @@ import { useRouter } from './router'
 import { PluginsKey } from './renderer/panel'
 import { allowedActions, flash, useActions } from './useActions'
 import ActionButtons from './ActionButtons.vue'
+import ButtonLabel from './ui/ButtonLabel.vue'
 import ActionDialog from './ActionDialog.vue'
 import FilterControl from './FilterControl.vue'
 import PanelSelect from './PanelSelect.vue'
@@ -116,6 +117,14 @@ const search = ref(fromUrl.get('search') ?? '')
 const filters = reactive<{ [param: string]: string }>(
   Object.fromEntries([...fromUrl].filter(([param]) => shownFilters.some((filter) => param.startsWith(`filter[${filter.key}]`)))),
 )
+// A filter starts on its `default`, unless the URL says otherwise: there a cleared one stays as `filter[key]=`.
+for (const filter of shownFilters) {
+  const own = (param: string) => param.startsWith(`filter[${filter.key}]`)
+  const start = new URLSearchParams()
+  if (filter.props?.default === undefined || Object.keys(filters).some(own)) continue
+  setFixed(start, `filter[${filter.key}]`, filter.props?.default)
+  for (const [param, value] of start) filters[param] = value
+}
 
 const result = shallowRef<ListPage | null>(null)
 const errors = shallowRef<Errors | null>(null)
@@ -151,9 +160,14 @@ if (inUrl) {
     if (perPage.value !== table.per_page) list.set('per_page', String(perPage.value))
     if (sort.value) list.set('sort', sort.value)
     if (search.value) list.set('search', search.value)
-    for (const [param, value] of Object.entries(filters)) if (value !== '') list.set(param, value)
+    for (const [param, value] of Object.entries(filters)) if (value !== '' || startsSet(param)) list.set(param, value)
     router.setListQuery(list)
-  })
+  }, { immediate: true }) // immediate: a filter that starts on its default shows in the URL, so a link keeps it
+}
+
+/** Whether `param` is a filter's that starts set: cleared, it stays in the URL, or a reload would set it again. */
+function startsSet(param: string) {
+  return shownFilters.some((filter) => filter.props?.default !== undefined && param.startsWith(`filter[${filter.key}]`))
 }
 
 /** A reload keeps the old rows until the new ones come; only one slower than this dims them, so a quick
@@ -251,6 +265,7 @@ const parentsOf = (filter: FieldSchema) => (filter.props?.depends_on as string[]
 
 /** Unsets a filter and, down the chain, the filters that depend on it (the server forbids cycles). */
 function clear(filter: FieldSchema) {
+  if (filter.props?.required) return
   for (const param of paramsOf(filter)) filters[param] = ''
   for (const child of shownFilters) if (parentsOf(child).includes(filter.key)) clear(child)
 }
@@ -272,15 +287,20 @@ function clearAll() {
 const cell = (column: FieldSchema, record: Record) =>
   record.display?.[column.key] ?? display(column.component, record.values[column.key], column.component === 'BadgeColumn' ? options(column) : [], column.props?.timezone as string | undefined)
 
-function summary(key: string) {
-  const values = result.value?.summaries[key]
-  if (!values) return ''
+const summaryNames: { [summary: string]: string } = { sum: 'Sum', avg: 'Average' }
+
+/** A column's summaries as [name, text]: the server's name for one (false: none), else the client's own. */
+function summary(column: FieldSchema) {
+  const labels = (column.props as { summary_labels?: { [summary: string]: string | false } } | undefined)?.summary_labels ?? {}
   const format = (value: number | null | undefined) => (value == null ? '—' : number.format(value))
-  return Object.entries(values).map(([name, value]) => `${name} ${format(value)}`).join(' · ')
+  return Object.entries(result.value?.summaries[column.key] ?? {})
+    .map(([key, value]) => [key, labels[key] ?? t(summaryNames[key] ?? key), format(value)] as const)
 }
 
 const offered = props.block.actions
-const actions = !keyed ? [] : offered ? props.schema.actions.filter((action) => offered.includes(action.name)) : props.schema.actions
+// Rows without keys take only standalone actions: those run on the list (a report's export).
+const actions = (offered ? props.schema.actions.filter((action) => offered.includes(action.name)) : props.schema.actions)
+  .filter((action) => keyed || action.target === 'standalone')
 const recordActions = actions.filter((action) => action.target === 'record')
 const bulkActions = actions.filter((action) => action.target === 'bulk')
 const standaloneActions = actions.filter((action) => action.target === 'standalone')
@@ -506,6 +526,8 @@ function describe(filter: FieldSchema) {
 /** Narrow screens only: the toolbar's filters fold behind a button; the chips still show what is active. */
 const filtersOpen = ref(false)
 const chips = computed(() => shownFilters.filter(isActive).map((filter) => ({ filter, text: `${label(filter)}: ${describe(filter)}` })))
+/** Some chip can be removed: a required filter's can't. */
+const clearable = computed(() => chips.value.some((chip) => !chip.filter.props?.required))
 const perPageOptions = computed<Option[]>(() => (table.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
 const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
 
@@ -517,7 +539,7 @@ const openId = computed(() => {
 </script>
 
 <template>
-  <div class="panel-card" data-part="table" :data-state="slow ? 'loading' : undefined">
+  <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined">
     <p v-if="waiting" data-part="hint">Select a row in {{ masterLabel }}</p>
     <template v-else>
       <div class="panel-toolbar">
@@ -525,23 +547,37 @@ const openId = computed(() => {
           <span data-part="label">{{ t('Search') }}</span>
           <input data-part="control" type="search" :value="search" @input="typeSearch(($event.target as HTMLInputElement).value)" />
         </label>
-        <button v-if="toolbarFilters.length" type="button" class="panel-button" data-variant="ghost" data-part="filters-toggle"
-          :aria-expanded="filtersOpen" :aria-controls="`${id}-filters`" @click="filtersOpen = !filtersOpen">
-          {{ t('Filters') }}<template v-if="chips.length"> ({{ chips.length }})</template>
-        </button>
-        <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
+        <Popover v-if="table.filters_dropdown && toolbarFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
+          content-class="panel-filter-popover panel-filters-menu">
+          <template #trigger>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
+            {{ t('Filters') }}<template v-if="chips.length"> ({{ chips.length }})</template>
+          </template>
           <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
             :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
-        </div>
+        </Popover>
+        <template v-else-if="toolbarFilters.length">
+          <button type="button" class="panel-button" data-variant="ghost" data-part="filters-toggle"
+            :aria-expanded="filtersOpen" :aria-controls="`${id}-filters`" @click="filtersOpen = !filtersOpen">
+            {{ t('Filters') }}<template v-if="chips.length"> ({{ chips.length }})</template>
+          </button>
+          <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
+            <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
+              :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+          </div>
+        </template>
+        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.form_mode)">
+          <ButtonLabel icon="plus" :label="t('New')" />
+        </button>
       </div>
 
       <div v-if="chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
         <span v-for="chip in chips" :key="chip.filter.key" data-part="chip">
           {{ chip.text }}
-          <button type="button" data-part="remove" :aria-label="t('Remove filter {filter}', { filter: chip.text })"
+          <button v-if="!chip.filter.props?.required" type="button" data-part="remove" :aria-label="t('Remove filter {filter}', { filter: chip.text })"
             @click="narrow(() => clear(chip.filter))">×</button>
         </span>
-        <button type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
+        <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
       </div>
 
       <p v-if="standaloneActions.length" class="panel-actions" data-part="standalone">
@@ -614,7 +650,7 @@ const openId = computed(() => {
           <!-- A master's row is a control (a click or Enter selects it); any other row opens on click.
             A deleted row (the `trashed` filter) stays muted even when selected; its checkbox shows the selection. -->
           <tr v-for="(record, index) in rows" :key="keyed ? record.id : index"
-            :data-state="record.trashed === true ? 'trashed' : chosen === record.id || isSelected(record.id) || openId === record.id ? 'selected' : undefined"
+            :data-state="record.trashed === true ? 'trashed' : keyed && (chosen === record.id || isSelected(record.id) || openId === record.id) ? 'selected' : undefined"
             :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed ? 0 : undefined"
             @click="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))"
             @keydown.enter.self="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))">
@@ -648,16 +684,16 @@ const openId = computed(() => {
             <!-- `_can` only hides what would fail; the server checks again. -->
             <td v-if="actionsWidth" data-part="row-actions" @click.stop>
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
-                @click="router.openRecord(schema, record.id, block.form_mode)">{{ t('Open') }}</button>
+                @click="router.openRecord(schema, record.id, block.form_mode)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
               <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
               <button v-if="linking" class="panel-button" data-variant="ghost" :aria-label="t('Detach {record}', { record: nameOf(record) })"
-                @click="detach(record)">{{ t('Detach') }}</button>
+                @click="detach(record)"><ButtonLabel icon="unlink" :label="t('Detach')" /></button>
             </td>
           </tr>
           <tr v-if="result && !rows.length" data-part="empty">
             <td :colspan="table.columns.length + (keyShown ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
               {{ search || chips.length ? t('No records match the search and filters.') : t('No records.') }}
-              <button v-if="chips.length" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear filters') }}</button>
+              <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear filters') }}</button>
             </td>
           </tr>
         </tbody>
@@ -665,7 +701,7 @@ const openId = computed(() => {
           <tr data-part="summary">
             <td v-if="bulkActions.length"></td>
             <td v-if="keyShown"></td>
-            <td v-for="column in table.columns" :key="column.key" :data-kind="column.component">{{ summary(column.key) }}</td>
+            <td v-for="column in table.columns" :key="column.key" :data-kind="column.component"><template v-for="([key, name, text], i) in summary(column)" :key="key">{{ i ? ' · ' : '' }}<span v-if="name !== false" data-part="label">{{ `${name} ` }}</span>{{ text }}</template></td>
             <td v-if="actionsWidth"></td>
           </tr>
         </tfoot>
@@ -681,7 +717,6 @@ const openId = computed(() => {
             @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
         </template>
         <span v-else>{{ t('{count} rows', { count: result.meta.total }) }}</span>
-        <button v-if="creates" class="panel-button" data-variant="ghost" @click="router.openForm(schema, null, parent, block.form_mode)">{{ t('+ New') }}</button>
       </p>
       <p v-if="linking" class="panel-actions" data-part="attach">
         <RelationshipSelect v-model="toAttach" :options-url="api.relationOptionsUrl(linking.resource, linking.record, linking.name)"

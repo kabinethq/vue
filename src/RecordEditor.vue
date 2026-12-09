@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // A `form` block: creates or edits one record (from 05, without live validation). Remounted per
 // record, by key, so useForm starts from that record. The page around it carries the title.
+import ButtonLabel from './ui/ButtonLabel.vue'
 import { t } from './i18n'
 import { inject, nextTick, onScopeDispose, provide, ref, useTemplateRef } from 'vue'
 import type { JsonValue, ResourceSchema } from './renderer/protocol'
@@ -85,11 +86,11 @@ async function save() {
       <FormFields :fields="schema.form" :form="form" />
     </fieldset>
     <p class="panel-actions">
-      <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save">{{ t('Save') }}</button>
+      <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save"><ButtonLabel icon="save" :label="t('Save')" /></button>
       <!-- A restored record reloads, and the form remounts editable. -->
       <RecordDeletion v-if="record" :schema="schema" :record="record" :disabled="saving" @deleted="done = true; emit('close')"
         @refused="(message: string) => (refused = message)" />
-      <button class="panel-button" data-variant="ghost" @click="emit('close')">{{ t('Close') }}</button>
+      <button class="panel-button" data-variant="ghost" @click="emit('close')"><ButtonLabel icon="x" :label="t('Close')" /></button>
     </p>
     <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
     <p v-if="stale" class="panel-notice" role="alert" data-state="warning">

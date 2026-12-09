@@ -3,6 +3,7 @@
 // the entries this user may not see), with what may be done to it: its record actions, Edit, Delete /
 // Restore; below, its history when the resource is audited (34). Values render as the table's cells do;
 // a missing one (no related record) is "—".
+import ButtonLabel from './ui/ButtonLabel.vue'
 import { t } from './i18n'
 import { ref } from 'vue'
 import { fileUrl, type PanelSchema, type Record } from './api'
@@ -77,10 +78,10 @@ function text(entry: (typeof entries)[number]) {
     </dl>
     <p class="panel-actions">
       <!-- `_can` only hides what would fail; the server checks again. -->
-      <button v-if="record.can.update" class="panel-button" @click="emit('edit')">{{ t('Edit') }}</button>
+      <button v-if="record.can.update" class="panel-button" @click="emit('edit')"><ButtonLabel icon="pencil" :label="t('Edit')" /></button>
       <RecordDeletion :schema="schema" :record="record" @deleted="emit('close')"
         @refused="(message: string) => (refused = message)" />
-      <button class="panel-button" data-variant="ghost" @click="emit('close')">{{ t('Close') }}</button>
+      <button class="panel-button" data-variant="ghost" @click="emit('close')"><ButtonLabel icon="x" :label="t('Close')" /></button>
     </p>
     <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
     <RecordHistory v-if="schema.audit" :schema="schema" :record="record" />

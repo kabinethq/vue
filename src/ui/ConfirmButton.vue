@@ -1,19 +1,20 @@
 <script setup vapor lang="ts">
 // A destructive button that asks first (Reka `AlertDialog`): `confirm` fires only on the dialog's own
 // button. It may open inside a form's dialog, so its layer sits above that one.
+import ButtonLabel from './ButtonLabel.vue'
 import { t } from '../i18n'
 import {
   AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogOverlay, AlertDialogPortal,
   AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger,
 } from 'reka-ui'
 
-defineProps<{ label: string; question: string; disabled?: boolean }>()
+defineProps<{ label: string; question: string; icon?: string; disabled?: boolean }>()
 const emit = defineEmits<{ confirm: [] }>()
 </script>
 
 <template>
   <AlertDialogRoot>
-    <AlertDialogTrigger class="panel-button" data-variant="danger" :disabled="disabled">{{ label }}</AlertDialogTrigger>
+    <AlertDialogTrigger class="panel-button" data-variant="danger" :disabled="disabled"><ButtonLabel :icon="icon" :label="label" /></AlertDialogTrigger>
     <AlertDialogPortal>
       <AlertDialogOverlay class="panel-overlay" data-variant="alert" />
       <AlertDialogContent class="panel-card panel-dialog" data-variant="alert">
