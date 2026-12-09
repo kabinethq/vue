@@ -7,7 +7,8 @@ import { api, user, type MenuEntry, type NotificationsConfig } from './api'
 import { leaving, resourcePath, shownRouter } from './router'
 import LeaveDialog from './LeaveDialog.vue'
 import NavItems from './NavItems.vue'
-import { firstPath, hasPath, navTree } from './navTree'
+import { firstPath, groupsWith, hasPath, navTree } from './navTree'
+import { setGroupOpen } from './navOpen'
 import { PluginsKey } from './renderer/panel'
 import LoginForm from './LoginForm.vue'
 import NotificationBell from './NotificationBell.vue'
@@ -40,6 +41,12 @@ const activePath = computed(() => {
   const address = shownRouter.value.url
   return hasPath(menu.value, address) ? address : screen
 })
+
+// The page shown opens the groups its link is in.
+// Both change: the menu arrives after the first page.
+watch(() => groupsWith(menu.value, activePath.value), (keys) => {
+  for (const key of keys) setGroupOpen(key, true)
+}, { immediate: true })
 
 // The menu belongs to whoever is signed in: load it on sign-in, drop it on sign-out.
 watch(user, async (now, before) => {

@@ -1,9 +1,10 @@
 <script setup vapor lang="ts">
-// One level of the menu: its links and groups, a group's items one level in. Groups start open. At the top a line
-// parts the pages from the resources.
+// One level of the menu: its links and groups, a group's items one level in. At the top a line parts the pages
+// from the resources.
 import Icon from './Icon.vue'
 import NavItems from './NavItems.vue'
 import type { NavNode } from './navTree'
+import { openGroups, setGroupOpen } from './navOpen'
 import { href } from './router'
 
 /** `nested`: inside a group, where pages and resources go unparted. */
@@ -21,7 +22,8 @@ defineProps<{ nodes: NavNode[]; active: string; navigate: (event: MouseEvent, pa
       :data-state="node.path === active ? 'active' : undefined" @click="navigate($event, node.path)">
       <Icon v-if="node.icon" :name="node.icon" />{{ node.label }}
     </a>
-    <details v-else data-part="group" open>
+    <details v-else data-part="group" :open="openGroups.has(node.key)"
+      @toggle="setGroupOpen(node.key, ($event.target as HTMLDetailsElement).open)">
       <summary data-part="group-label"><Icon v-if="node.icon" :name="node.icon" />{{ node.label }}</summary>
       <NavItems :nodes="node.children" :active="active" :navigate="navigate" nested />
     </details>

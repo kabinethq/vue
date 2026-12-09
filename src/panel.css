@@ -94,7 +94,12 @@
   .panel-nav [data-part='link']:focus-visible { outline: 2px solid var(--panel-accent); outline-offset: -2px; }
   .panel-nav [data-part='link'] > [data-part='icon'] { flex: none; width: 16px; height: 16px; }
   .panel-nav [data-part='group'] { margin-top: 6px; }
-  .panel-nav [data-part='group'] [data-part='group'] { margin-left: 10px; }
+  /* A group's members hang from a guide line under its caret, so membership reads at a glance; each nested group
+     adds its own line. A nested group pads rather than margins its top, so the outer line runs unbroken. */
+  .panel-nav [data-part='group'] > :not([data-part='group-label'], [data-part='divider']) { margin-left: 14px; border-left: 1px solid var(--panel-border); }
+  .panel-nav [data-part='group'] > [data-part='link'] { border-radius: 0 var(--panel-radius) var(--panel-radius) 0; }
+  .panel-nav [data-part='group'] > [data-part='link'][data-state='active'] { border-left-color: var(--panel-accent-fg); }
+  .panel-nav [data-part='group'] [data-part='group'] { margin-top: 0; padding-top: 4px; }
   .panel-nav [data-part='group-label'] {
     display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--panel-radius); cursor: pointer;
     list-style: none; color: var(--panel-muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
