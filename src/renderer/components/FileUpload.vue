@@ -4,14 +4,15 @@
 // sends the field only when the model differs from what the record has (RecordEditor).
 // `accept` / `max_size` are checked here only as a hint: the server decides, and its 422 replaces the hint.
 import { t } from '../../i18n'
-import { computed, inject, onScopeDispose, ref } from 'vue'
+import { computed, inject, onScopeDispose, ref, useId } from 'vue'
 import { api, fileUrl, FormRecordKey, type Invalid, type Upload } from '../../api'
 import { FieldKeyKey } from '../panel'
 
 const model = defineModel<string | Upload | null>()
 const props = defineProps<{
-  label?: string; required?: boolean; accept?: string[]; max_size?: number; readonly?: boolean; error?: string; image?: boolean
+  label?: string; required?: boolean; accept?: string[]; max_size?: number; readonly?: boolean; error?: string; helper_text?: string; image?: boolean
 }>()
+const helper = useId()
 const form = inject(FormRecordKey)!
 const field = inject(FieldKeyKey)!
 const input = ref<HTMLInputElement>()
@@ -80,13 +81,14 @@ function drop(event: DragEvent) {
         <label class="panel-button" data-variant="ghost">
           {{ name ? t('Replace') : t('Choose file') }}
           <input ref="input" data-part="control" type="file" :accept="accept?.join(',')" :disabled="readonly"
-            :aria-invalid="problem || error ? true : undefined"
+            :aria-describedby="helper_text ? helper : undefined" :aria-invalid="problem || error ? true : undefined"
             @change="send(($event.target as HTMLInputElement).files?.[0])" />
         </label>
         <button v-if="name" type="button" class="panel-button" data-variant="ghost" data-part="remove" :disabled="readonly"
           @click="model = null">{{ t('Remove') }}</button>
       </span>
     </div>
+    <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="problem || error" data-part="error">{{ problem || error }}</small>
   </div>
 </template>

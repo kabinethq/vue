@@ -1,14 +1,15 @@
 <script setup vapor lang="ts">
 // Several of fixed options, ticked (a role's permissions). Consecutive options of one `group` sit under its heading,
 // whose own box ticks or clears all of them.
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { CheckboxOption } from '@kabinet/api'
 import Checkbox from '../../ui/Checkbox.vue'
 
 interface Group { label?: string; options: CheckboxOption[] }
 
 const model = defineModel<string[] | null>()
-const props = defineProps<{ label?: string; options: CheckboxOption[]; readonly?: boolean; error?: string }>()
+const props = defineProps<{ label?: string; options: CheckboxOption[]; readonly?: boolean; error?: string; helper_text?: string }>()
+const helper = useId()
 const ticked = computed(() => new Set(model.value ?? []))
 
 const groups = computed(() => props.options.reduce<Group[]>((groups, option) => {
@@ -32,7 +33,8 @@ function set(values: string[], on: boolean) {
 </script>
 
 <template>
-  <fieldset class="panel-field panel-checkbox-list" :data-state="error ? 'invalid' : undefined" :disabled="readonly">
+  <fieldset class="panel-field panel-checkbox-list" :data-state="error ? 'invalid' : undefined" :disabled="readonly"
+    :aria-describedby="helper_text ? helper : undefined">
     <legend data-part="label">{{ label }}</legend>
     <section v-for="(group, index) in groups" :key="index" data-part="group">
       <label v-if="group.label !== undefined" data-part="group-label">
@@ -48,6 +50,7 @@ function set(values: string[], on: boolean) {
         </label>
       </div>
     </section>
+    <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
   </fieldset>
 </template>

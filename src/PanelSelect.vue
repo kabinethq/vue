@@ -9,13 +9,13 @@ import {
 import type { Option } from './api'
 
 const model = defineModel<string | null>()
-defineProps<{ options: Option[]; empty?: string; disabled?: boolean; invalid?: boolean; id?: string; ariaLabel?: string }>()
+defineProps<{ options: Option[]; empty?: string; disabled?: boolean; invalid?: boolean; id?: string; ariaLabel?: string; describedBy?: string }>()
 </script>
 
 <template>
   <SelectRoot :model-value="model ?? null" :items="options" :disabled="disabled"
     @update:model-value="(value) => (model = (value as string | null) ?? null)">
-    <SelectTrigger :id="id" :aria-label="ariaLabel" class="panel-select" data-part="control" :aria-invalid="invalid || undefined">
+    <SelectTrigger :id="id" :aria-label="ariaLabel" :aria-describedby="describedBy" class="panel-select" data-part="control" :aria-invalid="invalid || undefined">
       <SelectValue :placeholder="empty ?? '—'" />
       <SelectIcon data-part="icon">▾</SelectIcon>
     </SelectTrigger>

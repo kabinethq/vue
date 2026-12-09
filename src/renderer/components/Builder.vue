@@ -3,14 +3,15 @@
 // A row of a block the schema no longer has shows nothing but its remove button. Rows move up and down,
 // as their order is the content's.
 import { t } from '../../i18n'
-import { inject } from 'vue'
+import { inject, useId } from 'vue'
 import type { FieldSchema, JsonValue } from '../protocol'
 import { FieldKeyKey, FormErrorsKey, useComponent } from '../panel'
 
 type Row = { type: string; [key: string]: JsonValue }
 type Block = { name: string; label: string; fields: FieldSchema[] }
 const model = defineModel<Row[] | null>()
-const props = defineProps<{ label?: string; blocks: Block[]; maxItems?: number; readonly?: boolean; error?: string }>()
+const props = defineProps<{ label?: string; blocks: Block[]; maxItems?: number; readonly?: boolean; error?: string; helper_text?: string }>()
+const helper = useId()
 const key = inject(FieldKeyKey, '')
 const errors = inject(FormErrorsKey, {})
 const blocks = new Map(props.blocks.map((block) => [block.name, { ...block, components: block.fields.map((f) => useComponent(f.component)) }]))
@@ -31,7 +32,8 @@ function move(index: number, by: -1 | 1) {
 </script>
 
 <template>
-  <div class="panel-field panel-repeater panel-builder" role="group" :aria-label="label" :data-state="error ? 'invalid' : undefined">
+  <div class="panel-field panel-repeater panel-builder" role="group" :aria-label="label"
+    :aria-describedby="helper_text ? helper : undefined" :data-state="error ? 'invalid' : undefined">
     <span data-part="label">{{ label }}</span>
     <ol data-part="rows">
       <li v-for="(row, index) in rows()" :key="index" data-part="row">
@@ -59,6 +61,7 @@ function move(index: number, by: -1 | 1) {
       <button v-for="block in props.blocks" :key="block.name" type="button" class="panel-button" data-variant="ghost"
         @click="add(block)">+ {{ block.label }}</button>
     </div>
+    <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
   </div>
 </template>

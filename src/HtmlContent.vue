@@ -1,7 +1,8 @@
 <script setup vapor lang="ts">
 // HTML from the server (an HtmlEntry's), in a shadow root: the page's styles don't reach into it and its markup
-// can't restyle the page. The server already keeps only the RichEditor's markup; where the browser has the
-// Sanitizer API, `setHTML` drops anything that could run once more.
+// can't restyle the page. The server already keeps only the RichEditor's markup (its `markup`, such as `class` and
+// `style`, or anything when `raw`); where the browser has the Sanitizer API, `setHTML` drops anything that could run
+// once more.
 import { onMounted, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{ html: string }>()
@@ -20,16 +21,21 @@ sheet.replaceSync(`
   code, pre { font-family: ui-monospace, monospace; font-size: 0.92em; }
   pre { padding: 0.6em 0.8em; overflow-x: auto; border-radius: 4px; background: color-mix(in srgb, currentColor 7%, transparent); }
   hr { border: 0; border-top: 1px solid var(--panel-border, currentColor); }
+  table { border-collapse: collapse; margin: 0 0 0.6em; }
+  th, td { border: 1px solid var(--panel-border, currentColor); padding: 4px 8px; vertical-align: top; text-align: start; }
+  caption { caption-side: top; padding-bottom: 4px; color: var(--panel-muted, inherit); }
 `)
 
-type Sanitizing = ShadowRoot & { setHTML?: (html: string) => void }
+type Sanitizing = ShadowRoot & { setHTML?: (html: string, options: { sanitizer: { removeElements: string[] } }) => void }
 
 function render(html: string) {
   const element = host.value
   if (!element) return
   const root = (element.shadowRoot ?? element.attachShadow({ mode: 'open' })) as Sanitizing
   root.adoptedStyleSheets = [sheet] // a sheet, not a <style>: `setHTML` would drop that
-  if (root.setHTML) root.setHTML(html)
+  // Removing nothing keeps the server's markup whole: the browser's default list would drop `class` and `style`,
+  // and `setHTML` drops what can run (scripts, `on…` handlers) whatever the list says.
+  if (root.setHTML) root.setHTML(html, { sanitizer: { removeElements: [] } })
   else root.innerHTML = html
 }
 

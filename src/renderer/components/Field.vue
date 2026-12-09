@@ -10,10 +10,12 @@ provide(FieldKeyKey, props.field.key)
 provide(FormErrorsKey, props.form.errors)
 // Form rules, not component props. Static options go in narrowed to the current values; a field with
 // server options and parents gets their values as `depends`, for its requests; one with form sync, the
-// server's `required`.
+// server's `required`. `readonly` sums up what makes a field read-only (its rights, form sync, create-only): a
+// disabled fieldset stops inputs, not an editor's contenteditable, so the component is told too.
 const { visible_when: _visible, depends_on: dependsOn, sync_on: _sync, options, ...bindProps } = props.field.props ?? {}
 const bound = computed(() => ({
   ...bindProps,
+  readonly: props.form.readonly(props.field),
   ...(props.form.states[props.field.key] ? { required: props.form.required(props.field) } : {}),
   ...(options === undefined ? {} : { options: props.form.options(props.field) }),
   ...(dependsOn && bindProps.optionsUrl ? { depends: props.form.depends(props.field) } : {}),

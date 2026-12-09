@@ -45,6 +45,8 @@ export interface KabinetPlugin {
   layout?: { main?: Component }
   /** Components the plugin adds to the panel's places, after other plugins' there. */
   zones?: { [name in Zone]?: Component }
+  /** Components the backend may name in a schema, as the app's `components` (a field editor: `kabinet/TinyMce`). */
+  components?: Registry
   /** Icons the plugin draws or the backend may name for it, as the app's `icons`. */
   icons?: IconData[]
   /** Themes it offers, as the app's `themes` (a runtime plugin with only styles is one). */
@@ -62,9 +64,10 @@ export const FieldKeyKey: InjectionKey<string> = Symbol('field-key')
 /** The form's errors by key, for a component whose parts have their own (a Repeater's rows: `key.index.field`). */
 export const FormErrorsKey: InjectionKey<Record<string, string>> = Symbol('form-errors')
 
-/** Built-ins first, then app components, then overrides: the last one wins. */
+/** Built-ins first, then plugins' components, the app's, then overrides: the last one wins. */
 export function createRegistry(builtins: Registry, options: PanelOptions = {}): Registry {
-  return { ...builtins, ...options.components, ...options.overrides }
+  const plugins = (options.plugins ?? []).map(plugin => plugin.components)
+  return Object.assign({}, builtins, ...plugins, options.components, options.overrides)
 }
 
 /** Resolves a schema's component name: only registered components, never arbitrary code. `undefined` for a name

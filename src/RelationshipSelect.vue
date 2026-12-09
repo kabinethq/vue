@@ -17,8 +17,9 @@ import { api, type Depends, type Key, type Option } from './api'
 
 const model = defineModel<Key | Key[] | null>()
 const props = defineProps<{
-  label?: string; required?: boolean; optionsUrl: string; depends?: Depends; readonly?: boolean; error?: string; multiple?: boolean
+  label?: string; required?: boolean; optionsUrl: string; depends?: Depends; readonly?: boolean; error?: string; helper_text?: string; multiple?: boolean
 }>()
+const helper = useId()
 const id = useId()
 
 const options = shallowRef<Option[]>([])
@@ -129,7 +130,7 @@ watch(() => JSON.stringify(props.depends ?? {}), async () => {
           <button v-if="!readonly" type="button" :aria-label="t('Remove {label}', { label: o.label })" @pointerdown.stop @click.stop="unpick(o.value)">×</button>
         </span>
         <ComboboxInput :id="id" :model-value="text" :placeholder="t('Search…')" :required="required && !(multiple && picked.length)"
-          :aria-invalid="error ? true : undefined" @update:model-value="typeSearch" />
+          :aria-describedby="helper_text ? helper : undefined" :aria-invalid="error ? true : undefined" @update:model-value="typeSearch" />
         <ComboboxCancel v-if="!multiple && !required && model != null" data-part="clear" :aria-label="t('Clear')">×</ComboboxCancel>
         <ComboboxTrigger data-part="icon" :aria-label="t('Show options')">▾</ComboboxTrigger>
       </ComboboxAnchor>
@@ -146,6 +147,7 @@ watch(() => JSON.stringify(props.depends ?? {}), async () => {
         </ComboboxContent>
       </ComboboxPortal>
     </ComboboxRoot>
+    <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
   </div>
 </template>

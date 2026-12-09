@@ -2,13 +2,14 @@
 // A list of rows, each a small form of its own `fields`. The value is the whole list; a change to one cell
 // replaces it, so the form sees the field as changed. A row's errors come keyed `key.index.field`.
 import { t } from '../../i18n'
-import { inject } from 'vue'
+import { inject, useId } from 'vue'
 import type { FieldSchema, JsonValue } from '../protocol'
 import { FieldKeyKey, FormErrorsKey, useComponent } from '../panel'
 
 type Row = { [key: string]: JsonValue }
 const model = defineModel<Row[] | null>()
-const props = defineProps<{ label?: string; fields: FieldSchema[]; maxItems?: number; readonly?: boolean; error?: string }>()
+const props = defineProps<{ label?: string; fields: FieldSchema[]; maxItems?: number; readonly?: boolean; error?: string; helper_text?: string }>()
+const helper = useId()
 const key = inject(FieldKeyKey, '')
 const errors = inject(FormErrorsKey, {})
 const components = props.fields.map((field) => useComponent(field.component))
@@ -23,7 +24,7 @@ const remove = (index: number) => (model.value = rows().filter((_, i) => i !== i
 </script>
 
 <template>
-  <div class="panel-field panel-repeater" role="group" :aria-label="label" :data-state="error ? 'invalid' : undefined">
+  <div class="panel-field panel-repeater" role="group" :aria-label="label" :aria-describedby="helper_text ? helper : undefined" :data-state="error ? 'invalid' : undefined">
     <span data-part="label">{{ label }}</span>
     <ol data-part="rows">
       <li v-for="(row, index) in rows()" :key="index" data-part="row">
@@ -40,6 +41,7 @@ const remove = (index: number) => (model.value = rows().filter((_, i) => i !== i
     </ol>
     <button v-if="!readonly && (maxItems === undefined || rows().length < maxItems)" type="button"
       class="panel-button" data-variant="ghost" data-part="add" @click="add">{{ t('Add') }}</button>
+    <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
   </div>
 </template>
