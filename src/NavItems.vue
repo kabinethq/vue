@@ -4,7 +4,7 @@
 import Icon from './Icon.vue'
 import NavItems from './NavItems.vue'
 import type { NavNode } from './navTree'
-import { openGroups, setGroupOpen } from './navOpen'
+import { isGroupOpen, toggleGroup } from './navOpen'
 import { href } from './router'
 
 /** `nested`: inside a group, where pages and resources go unparted. */
@@ -22,8 +22,8 @@ defineProps<{ nodes: NavNode[]; active: string; navigate: (event: MouseEvent, pa
       :data-state="node.path === active ? 'active' : undefined" @click="navigate($event, node.path)">
       <Icon v-if="node.icon" :name="node.icon" />{{ node.label }}
     </a>
-    <details v-else data-part="group" :open="openGroups.has(node.key)"
-      @toggle="setGroupOpen(node.key, ($event.target as HTMLDetailsElement).open)">
+    <details v-else data-part="group" :open="isGroupOpen(node.key)"
+      @toggle="toggleGroup(node.key, ($event.target as HTMLDetailsElement).open)">
       <summary data-part="group-label"><Icon v-if="node.icon" :name="node.icon" />{{ node.label }}</summary>
       <NavItems :nodes="node.children" :active="active" :navigate="navigate" nested />
     </details>
