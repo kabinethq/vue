@@ -27,6 +27,10 @@ import { PluginsKey } from './renderer/panel'
 import { allowedActions, flash, useActions } from './useActions'
 import ActionButtons from './ActionButtons.vue'
 import ButtonLabel from './ui/ButtonLabel.vue'
+import ConfirmButton from './ui/ConfirmButton.vue'
+import { DropdownMenuSeparator } from 'reka-ui'
+import MenuItem from './ui/MenuItem.vue'
+import Icon from './Icon.vue'
 import ActionDialog from './ActionDialog.vue'
 import FilterControl from './FilterControl.vue'
 import PanelSelect from './PanelSelect.vue'
@@ -301,7 +305,8 @@ const offered = props.block.actions
 // Rows without keys take only standalone actions: those run on the list (a report's export).
 const actions = (offered ? props.schema.actions.filter((action) => offered.includes(action.name)) : props.schema.actions)
   .filter((action) => keyed || action.target === 'standalone')
-const recordActions = actions.filter((action) => action.target === 'record')
+// A record action shows on the rows unless it says elsewhere (`show_on`).
+const recordActions = actions.filter((action) => action.target === 'record' && (action.show_on?.includes('table') ?? true))
 const bulkActions = actions.filter((action) => action.target === 'bulk')
 const standaloneActions = actions.filter((action) => action.target === 'standalone')
 
@@ -335,14 +340,33 @@ function cellSaved(record: Record, column: FieldSchema) {
 onUnmounted(() => clearTimeout(savedTimer))
 /** The row's buttons (each action or group menu, and a master's Open) would wrap in a shared share: their
  * column gets room for them, guessed per button. */
-const rowButtons = !keyed ? 0 : new Set(recordActions.map((action) => (action.group ? `group:${action.group}` : action.name))).size + (props.block.id ? 1 : 0)
-  + (linking ? 1 : 0)
-const actionsWidth = rowButtons ? `calc(${rowButtons} * 5rem + 1rem)` : undefined
-const fixedWidths = [
-  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyShown ? ['4rem'] : []), ...table.columns.flatMap((column) => widthOf(column) ?? []), ...(actionsWidth ? [actionsWidth] : []),
-]
+/** Rows open by their View / Edit / Delete icons, not a click (`actions_column`, those it lists); their actions share
+ * one menu. A master's row still selects. */
+const columnButtons = keyed && !props.block.id ? table.actions_column : undefined
+const opensByButtons = columnButtons !== undefined
+const shows = (button: 'view' | 'edit' | 'delete') => columnButtons?.includes(button) ?? false
+/** `actions_menu`: View / Edit / Delete head the row's menu instead of showing as icons. */
+const inMenu = opensByButtons && table.actions_menu === true
+/** View when there's a view page, or the form isn't one this table shows (or the user may edit). */
+const viewable = (record: Record) => shows('view') && (props.schema.infolist !== undefined || !record.can.update || !shows('edit'))
+const rowButtons = !keyed ? 0 : opensByButtons ? (inMenu || recordActions.length || linking ? 1 : 0)
+  : new Set(recordActions.map((action) => (action.group ? `group:${action.group}` : action.name))).size + (props.block.id ? 1 : 0) + (linking ? 1 : 0)
+/** A row's icons in an actions column: View / Edit / Delete as it may, and the menu when it has one. */
+const basicsOf = (record: Record) =>
+  Number(viewable(record)) + Number(shows('edit') && record.can.update) + Number(shows('delete') && record.can.delete)
+/** The row's ⋯ is there only with something in it: its actions, Detach, or (`actions_menu`) View / Edit / Delete. */
+const hasMenu = (record: Record) => actionsOf(record).length > 0 || !!linking || (inMenu && basicsOf(record) > 0)
+const iconsOf = (record: Record) => (inMenu ? 0 : basicsOf(record)) + Number(hasMenu(record))
+/** The column fits the row with the most icons on this page (room for one while it loads): an icon button is
+ * 32px (a 14px icon, 8px padding and a 1px border each side), in px since the header's smaller font would shrink `em`. */
+const actionsWidth = computed(() => opensByButtons
+  ? `calc(${rows.value.length ? Math.max(...rows.value.map(iconsOf)) : 1} * 32px + 20px)`
+  : rowButtons ? `calc(${rowButtons} * 5rem + 1rem)` : undefined)
 const sharedColumns = table.columns.filter((column) => !widthOf(column)).length
-const minWidth = `calc(${[...fixedWidths, `${sharedColumns} * ${SHARED_MIN}`].join(' + ')})`
+const minWidth = computed(() => `calc(${[
+  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyShown ? ['4rem'] : []), ...table.columns.flatMap((column) => widthOf(column) ?? []),
+  ...(actionsWidth.value ? [actionsWidth.value] : []), `${sharedColumns} * ${SHARED_MIN}`,
+].join(' + ')})`)
 
 const selected = shallowRef(new Set<Key>())
 /** Every record the list query matches is selected, on every page (29): bulk actions send the query, not ids. */
@@ -377,6 +401,20 @@ function clearSelection() {
 }
 
 const { pending, notice, start, settle, fail, reload } = useActions()
+
+/** The row whose Delete was picked in its menu; it outlives the dialog, which closes before its confirm fires. */
+const deleting = ref<Record | null>(null)
+const confirmingDelete = ref(false)
+
+/** The row's Delete: to the trash, or for good where there's none; the tables reload by `revisions`. */
+async function remove(record: Record) {
+  try {
+    await api.delete(props.schema.resource, record.id, false)
+    notice.value = { text: t('Deleted.'), warning: false }
+  } catch (error) {
+    fail(error)
+  }
+}
 
 /** A record by its title, else by its key. */
 const nameOf = (record: Record) => record.title ?? `#${record.id}`
@@ -651,9 +689,10 @@ const openId = computed(() => {
             A deleted row (the `trashed` filter) stays muted even when selected; its checkbox shows the selection. -->
           <tr v-for="(record, index) in rows" :key="keyed ? record.id : index"
             :data-state="record.trashed === true ? 'trashed' : keyed && (chosen === record.id || isSelected(record.id) || openId === record.id) ? 'selected' : undefined"
-            :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed ? 0 : undefined"
-            @click="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))"
-            @keydown.enter.self="keyed && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))">
+            :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed && !opensByButtons ? 0 : undefined"
+            :data-opens="keyed && !opensByButtons ? 'click' : undefined"
+            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))"
+            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))">
             <!-- `.stop`: picking or running an action isn't opening the row. -->
             <td v-if="bulkActions.length" @click.stop>
               <Checkbox :aria-label="t('Select {record}', { record: nameOf(record) })" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
@@ -682,12 +721,38 @@ const openId = computed(() => {
               </span>
             </td>
             <!-- `_can` only hides what would fail; the server checks again. -->
-            <td v-if="actionsWidth" data-part="row-actions" @click.stop>
+            <td v-if="actionsWidth" data-part="row-actions" :data-icons="opensByButtons || undefined" @click.stop>
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
                 @click="router.openRecord(schema, record.id, block.form_mode)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
-              <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
-              <button v-if="linking" class="panel-button" data-variant="ghost" :aria-label="t('Detach {record}', { record: nameOf(record) })"
-                @click="detach(record)"><ButtonLabel icon="unlink" :label="t('Detach')" /></button>
+              <template v-if="opensByButtons && !inMenu">
+                <button v-if="viewable(record)" class="panel-button" data-variant="ghost"
+                  @click="router.openRecord(schema, record.id, block.form_mode)"><ButtonLabel icon="eye" :label="t('View {record}', { record: nameOf(record) })" show="icon" /></button>
+                <button v-if="shows('edit') && record.can.update" class="panel-button" data-variant="ghost"
+                  @click="router.openForm(schema, record.id, undefined, block.form_mode)"><ButtonLabel icon="pencil" :label="t('Edit {record}', { record: nameOf(record) })" show="icon" /></button>
+                <ConfirmButton v-if="shows('delete') && record.can.delete" icon="trash-2" show="icon" :label="t('Delete {record}', { record: nameOf(record) })"
+                  :question="t('Delete {record}?', { record: nameOf(record) })" @confirm="remove(record)" />
+              </template>
+              <!-- With an actions column, Detach joins the row's actions in their menu. -->
+              <ActionButtons v-if="opensByButtons" :actions="actionsOf(record)" :subject="nameOf(record)" :menu="t('Actions')" :more="hasMenu(record)"
+                @run="(action: ActionSchema) => runOnRecord(action, record)">
+                <template #first>
+                  <template v-if="inMenu">
+                    <MenuItem v-if="viewable(record)" @select="router.openRecord(schema, record.id, block.form_mode)"><Icon name="eye" /> {{ t('View') }}</MenuItem>
+                    <MenuItem v-if="shows('edit') && record.can.update" @select="router.openForm(schema, record.id, undefined, block.form_mode)"><Icon name="pencil" /> {{ t('Edit') }}</MenuItem>
+                    <MenuItem v-if="shows('delete') && record.can.delete" danger @select="deleting = record; confirmingDelete = true"><Icon name="trash-2" /> {{ t('Delete') }}</MenuItem>
+                    <DropdownMenuSeparator v-if="actionsOf(record).length || linking" />
+                  </template>
+                </template>
+                <template v-if="linking">
+                  <DropdownMenuSeparator v-if="actionsOf(record).length" />
+                  <MenuItem danger @select="detach(record)"><Icon name="unlink" /> {{ t('Detach') }}</MenuItem>
+                </template>
+              </ActionButtons>
+              <template v-else>
+                <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
+                <button v-if="linking" class="panel-button" data-variant="ghost" :aria-label="t('Detach {record}', { record: nameOf(record) })"
+                  @click="detach(record)"><ButtonLabel icon="unlink" :label="t('Detach')" /></button>
+              </template>
             </td>
           </tr>
           <tr v-if="result && !rows.length" data-part="empty">
@@ -706,6 +771,8 @@ const openId = computed(() => {
           </tr>
         </tfoot>
       </table>
+      <ConfirmButton v-if="inMenu" :open="confirmingDelete" :label="t('Delete')" :question="t('Delete {record}?', { record: deleting ? nameOf(deleting) : '' })"
+        @update:open="(open: boolean) => (confirmingDelete = open)" @confirm="deleting && remove(deleting)" />
       </div>
 
       <p v-if="result" class="panel-actions panel-pager">

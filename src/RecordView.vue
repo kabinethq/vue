@@ -17,7 +17,7 @@ import HtmlContent from './HtmlContent.vue'
 const props = defineProps<{ schema: PanelSchema; record: Record }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
 const entries = props.schema.infolist ?? []
-const actions = props.schema.actions.filter((action) => action.target === 'record').map((action) => action.name)
+const actions = props.schema.actions.filter((action) => action.target === 'record' && (action.show_on?.includes('view') ?? true)).map((action) => action.name)
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')
 

@@ -130,7 +130,7 @@
   .panel-table tr[data-state='selected'] td { background: color-mix(in srgb, var(--panel-accent) 12%, transparent); }
   .panel-table tr[tabindex]:focus-visible { outline: 2px solid var(--panel-accent); outline-offset: -2px; }
   .panel-card > [data-part='hint'] { margin: 0; color: var(--panel-muted); }
-  .panel-table tbody tr { cursor: pointer; }
+  .panel-table tbody tr[data-opens] { cursor: pointer; }
 
   .panel-form { display: grid; gap: calc(var(--panel-gap) * 1.25); }
   /* A column a label and its input read well in; a field that says `full_width` takes the card's width. */
@@ -259,13 +259,17 @@
   .panel-table tr[data-part='empty'] td { padding: 32px 10px; text-align: center; color: var(--panel-muted); cursor: default; }
   .panel-table [data-kind='NumberColumn'] { text-align: right; font-variant-numeric: tabular-nums; }
   .panel-table tfoot td { color: var(--panel-muted); font-size: 0.85rem; border-bottom: 0; }
-  .panel-table tbody tr { cursor: pointer; }
+  .panel-table tbody tr[data-opens] { cursor: pointer; }
   .panel-pager { align-items: center; }
 }
 
 @layer panel.components {
   .panel-table [data-part='row-actions'] { text-align: right; }
   .panel-table [data-part='row-actions'] .panel-button { padding: 4px 10px; }
+  /* Row icons (an actions column) stay quiet on every row: no frame, muted; Delete turns red only under the pointer. */
+  .panel-table [data-part='row-actions'][data-icons] .panel-button { padding: 4px 8px; background: none; border-color: transparent; box-shadow: none; color: var(--panel-muted); }
+  .panel-table [data-part='row-actions'][data-icons] .panel-button:hover:not(:disabled) { background: var(--panel-hover); color: var(--panel-text); }
+  .panel-table [data-part='row-actions'][data-icons] .panel-button[data-variant='danger']:hover:not(:disabled) { background: color-mix(in srgb, var(--panel-danger) 14%, transparent); color: var(--panel-danger); }
   [data-part='bulk'] { align-items: center; }
   :is(.panel-table, .panel-infolist) [data-part='badge'] {
     display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 500; line-height: 1.6;
@@ -329,6 +333,9 @@
   }
   .panel-popup [data-part='option'][data-highlighted] { background: color-mix(in srgb, var(--panel-accent) 16%, transparent); }
   .panel-popup [data-part='option'][data-state='checked'] { font-weight: 600; }
+  /* An item led by its icon keeps the label beside it. */
+  .panel-popup [data-part='option']:has(> [data-part='icon']:first-child) { justify-content: flex-start; align-items: center; gap: 8px; }
+  .panel-popup [role='separator'] { height: 1px; margin: 4px 0; background: var(--panel-border); }
   .panel-popup [data-part='more'] { padding: 6px 10px; border-radius: calc(var(--panel-radius) - 2px); color: var(--panel-muted); cursor: pointer; outline: none; }
   .panel-popup [data-part='more'][data-highlighted] { background: color-mix(in srgb, var(--panel-accent) 16%, transparent); }
   .panel-popup [data-part='check'] { color: var(--panel-accent-fg); }

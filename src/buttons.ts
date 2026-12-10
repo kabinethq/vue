@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue'
-import { Eye, Pencil, Plus, RotateCcw, Save, Trash2, Unlink, X } from '@lucide/icons'
+import { Ellipsis, Eye, Pencil, Plus, RotateCcw, Save, Trash2, Unlink, X } from '@lucide/icons'
 import type { Bootstrap } from '@kabinet/api'
 import { registerIcons } from './icons'
 
@@ -13,4 +13,4 @@ export function useButtons(show: ButtonShow | undefined) {
 }
 
 // The panel's own buttons draw these; an app's icons of the same name replace them.
-registerIcons([Plus, Pencil, Trash2, RotateCcw, Save, X, Eye, Unlink])
+registerIcons([Plus, Pencil, Trash2, RotateCcw, Save, X, Eye, Unlink, Ellipsis])

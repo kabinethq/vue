@@ -1,6 +1,7 @@
 <script setup vapor lang="ts">
 // A row of action buttons. Actions of one `group` share a dropdown (Reka `DropdownMenu`) named after
-// it, standing where the group's first action would.
+// it, standing where the group's first action would. With `menu`, all of them share one, behind an icon, with the
+// default slot's items (more MenuItems, `more` says there are) after them.
 import ButtonLabel from './ui/ButtonLabel.vue'
 import Icon from './Icon.vue'
 import { computed } from 'vue'
@@ -10,7 +11,7 @@ import type { ActionSchema } from './api'
 
 /** `disabled`: all of them, or per action. `subject`: what they act on (a row's record), for screen readers —
  * a table has a Ship on every row. */
-const props = defineProps<{ actions: ActionSchema[]; disabled?: boolean | ((action: ActionSchema) => boolean); subject?: string }>()
+const props = defineProps<{ actions: ActionSchema[]; disabled?: boolean | ((action: ActionSchema) => boolean); subject?: string; menu?: string; more?: boolean }>()
 const off = (action: ActionSchema) => (typeof props.disabled === 'function' ? props.disabled(action) : !!props.disabled)
 const named = (label: string) => (props.subject ? `${label}: ${props.subject}` : undefined)
 const emit = defineEmits<{ run: [ActionSchema] }>()
@@ -20,17 +21,19 @@ const items = computed(() => {
   const items: Item[] = []
   const groups = new Map<string, ActionSchema[]>()
   for (const action of props.actions) {
-    if (!action.group) {
+    const group = props.menu ?? action.group
+    if (!group) {
       items.push({ action })
       continue
     }
-    let members = groups.get(action.group)
+    let members = groups.get(group)
     if (!members) {
-      groups.set(action.group, (members = []))
-      items.push({ group: action.group, actions: members })
+      groups.set(group, (members = []))
+      items.push({ group, actions: members })
     }
     members.push(action)
   }
+  if (props.menu && props.more && !groups.has(props.menu)) items.push({ group: props.menu, actions: [] })
   return items
 })
 </script>
@@ -41,11 +44,16 @@ const items = computed(() => {
       :disabled="off(item.action)" :aria-label="named(item.action.label)" @click="emit('run', item.action)">
       <ButtonLabel :label="item.action.label" :icon="item.action.icon" :show="item.action.button" />
     </button>
-    <DropdownMenu v-else class="panel-button" data-variant="ghost" :disabled="item.actions.every(off)" :aria-label="named(item.group)">
-      <template #trigger>{{ item.group }} <span data-part="icon" aria-hidden="true">▾</span></template>
+    <DropdownMenu v-else class="panel-button" data-variant="ghost" :disabled="!more && item.actions.every(off)" :aria-label="named(item.group)">
+      <template #trigger>
+        <ButtonLabel v-if="menu" icon="ellipsis" :label="item.group" show="icon" />
+        <template v-else>{{ item.group }} <span data-part="icon" aria-hidden="true">▾</span></template>
+      </template>
+      <slot v-if="menu" name="first" />
       <MenuItem v-for="action in item.actions" :key="action.name" :danger="action.destructive" :disabled="off(action)" @select="emit('run', action)">
         <Icon v-if="action.icon" :name="action.icon" /> {{ action.label }}
       </MenuItem>
+      <slot v-if="menu" />
     </DropdownMenu>
   </template>
 </template>

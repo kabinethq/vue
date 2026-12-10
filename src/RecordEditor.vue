@@ -8,6 +8,7 @@ import type { JsonValue, ResourceSchema } from './renderer/protocol'
 import { useForm } from './renderer/useForm'
 import FormFields from './FormFields.vue'
 import RecordDeletion from './RecordDeletion.vue'
+import RecordActions from './RecordActions.vue'
 import { api, FormRecordKey, Stale, type Invalid, type Record, type Values } from './api'
 import { recordInput, useFormSync } from './recordForm'
 import { DraftKey, useRouter, type Fill } from './router'
@@ -28,6 +29,8 @@ const done = ref(false)
 onScopeDispose(router.holdChanges(() => form.dirty.value && !done.value))
 const canEdit = props.record?.can.update ?? true
 const trashed = props.record?.trashed === true
+/** The record actions that say they show on its edit form (`show_on`). */
+const actions = props.schema.actions.filter((action) => action.target === 'record' && action.show_on?.includes('edit')).map((action) => action.name)
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')
 /** Someone else changed the record since it loaded: Reload rereads it, and the form remounts with it,
@@ -81,6 +84,7 @@ async function save() {
   <section ref="section" class="panel-card" data-part="form">
     <p v-if="trashed" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
     <p v-else-if="!canEdit" class="panel-notice">{{ t('You can view this record but not change it.') }}</p>
+    <RecordActions v-if="record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
     <!-- The whole form is disabled when the record can't be changed. -->
     <fieldset class="panel-fieldset" :disabled="!canEdit">
       <FormFields :fields="schema.form" :form="form" />

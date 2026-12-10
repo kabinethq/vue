@@ -55,6 +55,12 @@ export function useActions() {
         if (registry[effect.component]) modal.value = effect
         else console.warn(`Action effect: component "${effect.component}" is not registered`)
         return
+      case 'url':
+        // The server checks it too; a client never follows `javascript:` or another site's `//host`.
+        if (!/^(https?:\/\/|\/(?!\/))/i.test(effect.url)) return console.warn(`Action effect: "${effect.url}" is not an http(s) or same-site address`)
+        if (effect.new_tab) window.open(effect.url, '_blank', 'noopener')
+        else window.location.assign(effect.url)
+        return
       case 'deleted':
         // Closing the record unmounts this notice with it: the panel says it instead.
         if (record && closeRecord(router, record.resource, record.id)) [notice.value, flash.value] = [null, t('Deleted.')]
