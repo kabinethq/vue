@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, provide, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, revisions, type FormMode, type Key, type PanelSchema, type Record } from './api'
 import { DraftKey, formPath, resourcePath, useRouter, type Draft, type Fill } from './router'
-import { flash } from './useActions'
+import { flash, RecordNoticeKey, type Notice } from './useActions'
 import { usePageTitle } from './pageTitle'
 import Blocks, { type RecordContext } from './Blocks.vue'
 
@@ -37,6 +37,7 @@ watch(() => revisions[props.schema.resource], async () => {
 const router = useRouter()
 const draft: Draft = {}
 provide(DraftKey, draft)
+provide(RecordNoticeKey, shallowRef<Notice | null>(null))
 // A dialog can't stay open in a hidden tab (a modal holds the whole page): it goes, its typed values wait in the
 // entry, and it opens with them when the tab is back.
 onBeforeUnmount(() => {

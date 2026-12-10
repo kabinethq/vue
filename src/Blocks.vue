@@ -44,6 +44,9 @@ function tables(blocks: Block[], section?: string): Placed[] {
   })
 }
 const placed = tables(page)
+/** A record's related table names what it lists, unless a labelled section around it already does. */
+const headingOf = (table: TableBlock) =>
+  (table.relation || table.record_filter) && !placed.find((p) => p.table === table)?.section ? schemas[table.resource]?.label : undefined
 const masterOf = (table: TableBlock) => placed.find((p) => p.table.id !== undefined && p.table.id === table.master?.block)
 /** The named tables fed by `id`, down the whole chain (the server rules out cycles). */
 const chainedBelow = (id: string): string[] =>
@@ -86,7 +89,7 @@ watchEffect(() => {
     <ResourceTable v-else-if="block.type === 'table' && schemas[block.resource] && (!(block.record_filter || block.relation) || context?.record)"
       :schema="schemas[block.resource]!" :block="block" :record-key="context?.record?.id"
       :owner="context?.record ? { resource: context.schema.resource, canUpdate: context.record.can.update } : undefined"
-      :master="masterOf(block)" :below="block.id ? chainedBelow(block.id) : []" />
+      :master="masterOf(block)" :heading="headingOf(block)" :below="block.id ? chainedBelow(block.id) : []" />
 
     <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :schema="context.schema"
       :record="context.record" :fill="context.fill" @saved="context.saved" @close="context.close" />

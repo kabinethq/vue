@@ -226,6 +226,7 @@
   .panel-fieldset { border: 0; padding: 0; margin: 0; }
   .panel-fieldset[data-state='required'] [data-part='label']::after { content: ' *'; color: var(--panel-danger); }
   .panel-notice {
+    white-space: pre-line;
     padding: 10px 12px; border-radius: var(--panel-radius); background: color-mix(in srgb, var(--panel-accent) 10%, transparent);
     border: 1px solid color-mix(in srgb, var(--panel-accent) 25%, transparent);
   }
@@ -395,7 +396,8 @@
   .panel-page > h1 { margin: 0; font-size: 1.5rem; font-weight: 650; }
   .panel-card .panel-card { border: 0; padding: 0; background: none; box-shadow: none; }
   [data-part='section'] { display: grid; gap: var(--panel-gap); align-content: start; min-width: 0; }
-  [data-part='section'] > h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  :is([data-part='section'], [data-part='table']) > h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+  [data-part='table'] > h2 { margin-bottom: var(--panel-gap); }
   [data-part='section'] > [data-part='description'] { margin: 0; color: var(--panel-muted); }
   [data-part='grid'] { display: grid; gap: calc(var(--panel-gap) * 2); grid-template-columns: var(--grid-columns, minmax(0, 1fr)); }
   [data-part='table'] { min-width: 0; }

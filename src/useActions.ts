@@ -1,4 +1,4 @@
-import { inject, shallowRef } from 'vue'
+import { inject, shallowRef, type InjectionKey, type ShallowRef } from 'vue'
 import { t } from './i18n'
 import { api, Stale, type ActionSchema, type Effect, type Invalid, type Key, type Record, type Values } from './api'
 import { usePanelEvents } from './events'
@@ -14,6 +14,10 @@ export const modal = shallowRef<{ title: string; component: string; props: objec
 /** An outcome whose component is gone with the record it closed (a record action's `deleted`): App shows it. */
 export const flash = shallowRef('')
 
+/** The record page's notice: the form remounts after an action reloads the record, its `actions` block with it,
+ * and the outcome must outlive that to be read. */
+export const RecordNoticeKey: InjectionKey<ShallowRef<Notice | null>> = Symbol('record-notice')
+
 /** The record actions this user may run on the record now, as its `can.actions` says; a server that doesn't say
  * offers them all while the record may be changed. Hiding only spares a refusal: the server checks again. */
 export function allowedActions(record: Record, actions: ActionSchema[]) {
@@ -22,9 +26,8 @@ export function allowedActions(record: Record, actions: ActionSchema[]) {
 }
 
 /** Running actions from a table or an `actions` block: the one waiting in ActionDialog, and the last outcome. */
-export function useActions() {
+export function useActions(notice = shallowRef<Notice | null>(null)) {
   const pending = shallowRef<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void> } | null>(null)
-  const notice = shallowRef<Notice | null>(null)
   const registry = inject(RegistryKey, {})
   const events = usePanelEvents()
   const router = useRouter()

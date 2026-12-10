@@ -36,6 +36,12 @@ const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addD
       :options="filter.component === 'BooleanFilter' ? yesNo() : options" :empty="filter.props?.required ? undefined : t('Any')"
       @update:model-value="(value?: string | null) => emit('set', param, value ?? '')" />
   </div>
+  <!-- Free text applies on Enter or leaving the field: each keystroke would query a large list. -->
+  <div v-else-if="filter.component === 'TextFilter'" class="panel-field">
+    <label data-part="label" :for="id">{{ label }}</label>
+    <input :id="id" data-part="control" type="search" :value="values[param] ?? ''"
+      @change="emit('set', param, ($event.target as HTMLInputElement).value.trim())" />
+  </div>
   <fieldset v-else-if="filter.component === 'RangeFilter'" class="panel-field panel-range">
     <span data-part="label">{{ label }}</span>
     <input data-part="control" type="number" :step="filter.props?.decimal ? 'any' : 1" :placeholder="t('min')" :aria-label="t('{label} min', { label })" :value="values[`${param}[min]`] ?? ''"

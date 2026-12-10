@@ -3,15 +3,15 @@
 // user may run; the open form reloads by itself afterwards (`revisions`).
 import { t } from './i18n'
 import { api, type ActionSchema, type PanelSchema, type Record } from './api'
-import { computed } from 'vue'
-import { allowedActions, useActions } from './useActions'
+import { computed, inject } from 'vue'
+import { allowedActions, RecordNoticeKey, useActions } from './useActions'
 import ActionButtons from './ActionButtons.vue'
 import ActionDialog from './ActionDialog.vue'
 
 const props = defineProps<{ schema: PanelSchema; record: Record; names: string[] }>()
 const named = props.schema.actions.filter((action) => action.target === 'record' && props.names.includes(action.name))
 const actions = computed(() => allowedActions(props.record, named))
-const { pending, notice, start, settle, reload } = useActions()
+const { pending, notice, start, settle, reload } = useActions(inject(RecordNoticeKey, undefined))
 
 function run(action: ActionSchema) {
   start(action, `${action.label} ${props.record.title ?? `#${props.record.id}`}`, async (values) => {

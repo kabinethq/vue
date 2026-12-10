@@ -45,6 +45,7 @@ const props = defineProps<{
   recordKey?: Key
   owner?: { resource: string; canUpdate: boolean }
   master?: { table: TableBlock; section?: string }
+  heading?: string
   below: string[]
 }>()
 const router = useRouter()
@@ -578,6 +579,7 @@ const openId = computed(() => {
 
 <template>
   <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined">
+    <h2 v-if="heading" data-part="heading">{{ heading }}</h2>
     <p v-if="waiting" data-part="hint">Select a row in {{ masterLabel }}</p>
     <template v-else>
       <div class="panel-toolbar">
