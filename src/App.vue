@@ -1,6 +1,6 @@
 <script setup vapor lang="ts">
 import { t } from './i18n'
-import { computed, inject, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import DropdownMenu from './ui/DropdownMenu.vue'
 import MenuItem from './ui/MenuItem.vue'
 import { api, user, type MenuEntry, type NotificationsConfig } from './api'
@@ -130,6 +130,20 @@ const initials = (name: string) => {
 }
 
 api.me().catch(() => {}) // a guest: `user` is now null, and the login screen shows
+// A shorter tab low on the page must not pull the page up under the reader: the main area keeps reaching the
+// bottom of the screen as last scrolled, so the space it frees goes only once it is scrolled out of view.
+const content = useTemplateRef<HTMLElement>('content')
+const holdHeight = () => {
+  if (content.value) content.value.style.minHeight = `${innerHeight - content.value.getBoundingClientRect().top}px`
+}
+onMounted(() => {
+  addEventListener('scroll', holdHeight, { passive: true })
+  addEventListener('resize', holdHeight)
+})
+onBeforeUnmount(() => {
+  removeEventListener('scroll', holdHeight)
+  removeEventListener('resize', holdHeight)
+})
 </script>
 
 <template>
@@ -181,7 +195,7 @@ api.me().catch(() => {}) // a guest: `user` is now null, and the login screen sh
     <nav id="panel-nav" ref="nav" class="panel-nav" :aria-label="t('Menu')">
       <NavItems :nodes="menu" :active="activePath" :navigate="navigate" />
     </nav>
-    <main class="panel-main" :inert="narrow && drawerOpen">
+    <main ref="content" class="panel-main" :inert="narrow && drawerOpen">
       <component :is="main" v-if="main" />
       <Screen v-else :key="shownRouter.id" :router="shownRouter" />
     </main>

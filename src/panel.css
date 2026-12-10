@@ -109,7 +109,7 @@
   .panel-nav [data-part='group'][open] > [data-part='group-label']::before { rotate: 90deg; }
   .panel-nav [data-part='group-label']:hover { color: var(--panel-text); }
   .panel-nav [data-part='group-label']:focus-visible { outline: 2px solid var(--panel-accent); outline-offset: -2px; }
-  .panel-main { grid-area: main; padding: calc(var(--panel-gap) * 2); display: grid; gap: calc(var(--panel-gap) * 2); align-content: start; }
+  .panel-main { grid-area: main; box-sizing: border-box; padding: calc(var(--panel-gap) * 2); display: grid; gap: calc(var(--panel-gap) * 2); align-content: start; }
   .panel-card {
     background: var(--panel-surface); border: 1px solid var(--panel-border); border-radius: calc(var(--panel-radius) + 4px);
     padding: calc(var(--panel-gap) * 1.5); box-shadow: var(--panel-shadow);
