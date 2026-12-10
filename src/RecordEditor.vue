@@ -13,7 +13,7 @@ import { api, FormRecordKey, Stale, type Invalid, type Record, type Values } fro
 import { recordInput, useFormSync } from './recordForm'
 import { DraftKey, useRouter, type Fill } from './router'
 
-const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill }>()
+const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[] }>()
 const emit = defineEmits<{ saved: [Record]; close: [] }>()
 const form = useForm(props.schema.form, props.record?.values ?? defaults(), !!props.record)
 // A form page opened from a dialog starts from what was typed there; the dialog's form offers it while changed.
@@ -31,6 +31,7 @@ const canEdit = props.record?.can.update ?? true
 const trashed = props.record?.trashed === true
 /** The record actions that say they show on its edit form (`show_on`). */
 const actions = props.schema.actions.filter((action) => action.target === 'record' && action.show_on?.includes('edit')).map((action) => action.name)
+  .filter((name) => !props.placed?.includes(name))
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')
 /** Someone else changed the record since it loaded: Reload rereads it, and the form remounts with it,

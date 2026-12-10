@@ -23,6 +23,8 @@ export type RecordContext = {
   close: () => void
   /** Opens the record's form, shown as its view is. */
   edit: () => void
+  /** Actions an `actions` block of the page shows: the infolist and the form don't repeat them. */
+  placed: string[]
 }
 
 const props = defineProps<{ blocks: Block[]; context?: RecordContext }>()
@@ -92,9 +94,9 @@ watchEffect(() => {
       :master="masterOf(block)" :heading="headingOf(block)" :below="block.id ? chainedBelow(block.id) : []" />
 
     <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :schema="context.schema"
-      :record="context.record" :fill="context.fill" @saved="context.saved" @close="context.close" />
+      :record="context.record" :fill="context.fill" :placed="context.placed" @saved="context.saved" @close="context.close" />
 
-    <RecordView v-else-if="block.type === 'infolist' && context?.record" :schema="context.schema" :record="context.record"
+    <RecordView v-else-if="block.type === 'infolist' && context?.record" :schema="context.schema" :record="context.record" :placed="context.placed"
       @close="context.close" @edit="context.edit" />
 
     <RecordActions v-else-if="block.type === 'actions' && context?.record" :schema="context.schema"

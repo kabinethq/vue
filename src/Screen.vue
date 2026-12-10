@@ -6,7 +6,7 @@ import { t } from './i18n'
 import { provide, ref, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, user, type Block, type FormMode, type Key, type PanelSchema } from './api'
-import { RouterKey, type Fill, type Router } from './router'
+import { dialogMode, RouterKey, type Fill, type Router } from './router'
 import Blocks from './Blocks.vue'
 import RecordPage from './RecordPage.vue'
 import { usePageTitle } from './pageTitle'
@@ -78,7 +78,7 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
   <template v-if="router.shown.value">
     <RecordPage v-if="overlay" :key="`${overlay.schema.resource}:${overlay.id}:${overlay.view}`" :schema="overlay.schema" :id="overlay.id"
       :fill="overlay.fill" :view="overlay.view"
-      :mode="overlay.mode ?? (overlay.schema.form_mode === 'drawer' ? 'drawer' : 'modal')" />
+      :mode="overlay.mode ?? dialogMode(overlay.schema, overlay.view)" />
     <Dialog v-else-if="overlayFailure" :title="route.overlay?.resource ?? ''" variant="modal" @close="router.closeOverlay()" v-slot="{ close }">
       <p class="panel-notice" data-state="warning">{{ overlayFailure }}</p>
       <p class="panel-actions"><button class="panel-button" data-variant="ghost" @click="close">{{ t('Close') }}</button></p>

@@ -693,8 +693,8 @@ const openId = computed(() => {
             :data-state="record.trashed === true ? 'trashed' : keyed && (chosen === record.id || isSelected(record.id) || openId === record.id) ? 'selected' : undefined"
             :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed && !opensByButtons ? 0 : undefined"
             :data-opens="keyed && !opensByButtons ? 'click' : undefined"
-            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))"
-            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.form_mode))">
+            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.view_mode ?? block.form_mode))"
+            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.view_mode ?? block.form_mode))">
             <!-- `.stop`: picking or running an action isn't opening the row. -->
             <td v-if="bulkActions.length" @click.stop>
               <Checkbox :aria-label="t('Select {record}', { record: nameOf(record) })" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
@@ -725,10 +725,10 @@ const openId = computed(() => {
             <!-- `_can` only hides what would fail; the server checks again. -->
             <td v-if="actionsWidth" data-part="row-actions" :data-icons="opensByButtons || undefined" @click.stop>
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
-                @click="router.openRecord(schema, record.id, block.form_mode)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
+                @click="router.openRecord(schema, record.id, block.view_mode ?? block.form_mode)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
               <template v-if="opensByButtons && !inMenu">
                 <button v-if="viewable(record)" class="panel-button" data-variant="ghost"
-                  @click="router.openRecord(schema, record.id, block.form_mode)"><ButtonLabel icon="eye" :label="t('View {record}', { record: nameOf(record) })" show="icon" /></button>
+                  @click="router.openRecord(schema, record.id, block.view_mode ?? block.form_mode)"><ButtonLabel icon="eye" :label="t('View {record}', { record: nameOf(record) })" show="icon" /></button>
                 <button v-if="shows('edit') && record.can.update" class="panel-button" data-variant="ghost"
                   @click="router.openForm(schema, record.id, undefined, block.form_mode)"><ButtonLabel icon="pencil" :label="t('Edit {record}', { record: nameOf(record) })" show="icon" /></button>
                 <ConfirmButton v-if="shows('delete') && record.can.delete" icon="trash-2" show="icon" :label="t('Delete {record}', { record: nameOf(record) })"
@@ -739,7 +739,7 @@ const openId = computed(() => {
                 @run="(action: ActionSchema) => runOnRecord(action, record)">
                 <template #first>
                   <template v-if="inMenu">
-                    <MenuItem v-if="viewable(record)" @select="router.openRecord(schema, record.id, block.form_mode)"><Icon name="eye" /> {{ t('View') }}</MenuItem>
+                    <MenuItem v-if="viewable(record)" @select="router.openRecord(schema, record.id, block.view_mode ?? block.form_mode)"><Icon name="eye" /> {{ t('View') }}</MenuItem>
                     <MenuItem v-if="shows('edit') && record.can.update" @select="router.openForm(schema, record.id, undefined, block.form_mode)"><Icon name="pencil" /> {{ t('Edit') }}</MenuItem>
                     <MenuItem v-if="shows('delete') && record.can.delete" danger @select="deleting = record; confirmingDelete = true"><Icon name="trash-2" /> {{ t('Delete') }}</MenuItem>
                     <DropdownMenuSeparator v-if="actionsOf(record).length || linking" />

@@ -14,10 +14,11 @@ import RecordHistory from './RecordHistory.vue'
 import CustomCell from './CustomCell.vue'
 import HtmlContent from './HtmlContent.vue'
 
-const props = defineProps<{ schema: PanelSchema; record: Record }>()
+const props = defineProps<{ schema: PanelSchema; record: Record; placed?: string[] }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
 const entries = props.schema.infolist ?? []
 const actions = props.schema.actions.filter((action) => action.target === 'record' && (action.show_on?.includes('view') ?? true)).map((action) => action.name)
+  .filter((name) => !props.placed?.includes(name))
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')
 

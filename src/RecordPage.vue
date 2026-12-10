@@ -65,8 +65,20 @@ const context = computed<RecordContext>(() => ({
     flash.value = t('Saved.')
   },
   close,
-  edit: () => router.openForm(props.schema, props.id, undefined, props.mode),
+  // A view page's Edit opens the form the resource's way (a drawer over it, say); a view dialog's, in its place.
+  placed: placedActions(blocks.value),
+  edit: () => router.openForm(props.schema, props.id, undefined, props.mode === 'page' ? undefined : props.mode),
 }))
+
+/** The actions the page's `actions` blocks name, wherever they sit (a section, a tab). */
+function placedActions(node: unknown, names: string[] = []): string[] {
+  if (Array.isArray(node)) node.forEach((child) => placedActions(child, names))
+  else if (node && typeof node === 'object') {
+    if ('type' in node && node.type === 'actions' && 'names' in node && Array.isArray(node.names)) names.push(...node.names)
+    else Object.values(node).forEach((child) => placedActions(child, names))
+  }
+  return names
+}
 
 /** The resource, then the record by its title (`#key` while it loads, or from a server without titles). */
 const title = computed(() => {

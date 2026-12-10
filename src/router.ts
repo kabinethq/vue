@@ -7,7 +7,7 @@
 //   /resources/{r}/{id}              a record's view page (a resource with an infolist)
 //   ?form={r}[&record={id}]          a modal / drawer form over whatever page is open
 //   ?view={r}&record={id}            a modal / drawer view page
-//   &as=modal|drawer                 how that dialog shows when not as its resource's `form_mode` (a table's own)
+//   &as=modal|drawer                 how that dialog shows when not as its resource's `form_mode` / `view_mode`
 //   &fill[{key}]={value}             a create form's starting values (a relation manager's parent)
 //   ?select[{block}]={key}           the row selected in a page's master table (master-detail)
 //   ?page&per_page&sort&search&filter[…]   the index table's list state (a resource's own index page only)
@@ -266,12 +266,16 @@ export class Router {
   /** Opens a form or view page as `target.mode`, else the way its resource wants: a page of its own, or a
    * dialog over this one. The URL names the mode only when it isn't the resource's. */
   private open(schema: PanelSchema, target: FormTarget) {
-    const mode = target.mode ?? schema.form_mode
+    const mode = target.mode ?? ownMode(schema, target.view)
     if (mode === 'page') return this.go(formPath(target))
-    const own = schema.form_mode === 'drawer' ? 'drawer' : 'modal'
-    return this.go(this.overlayUrl({ ...target, mode: mode === own ? undefined : mode }), { overlay: true })
+    return this.go(this.overlayUrl({ ...target, mode: mode === dialogMode(schema, target.view) ? undefined : mode }), { overlay: true })
   }
 }
+
+/** How the resource opens its view page (`view`) or its form. */
+const ownMode = (schema: PanelSchema, view?: boolean): FormMode => (view && schema.view_mode) || schema.form_mode
+/** The dialog a resource's view page or form shows in, when opened as one without a mode in the URL. */
+export const dialogMode = (schema: PanelSchema, view?: boolean) => (ownMode(schema, view) === 'drawer' ? 'drawer' : 'modal')
 
 /** The router in the address bar; the panel's own, until a plugin shows another. */
 const current = shallowRef<Router>(new Router(address(), history.state ?? {}, history.state?.router))
