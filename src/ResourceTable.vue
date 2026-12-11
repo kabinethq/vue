@@ -33,6 +33,7 @@ import MenuItem from './ui/MenuItem.vue'
 import Icon from './Icon.vue'
 import ActionDialog from './ActionDialog.vue'
 import FilterControl from './FilterControl.vue'
+import { tableStore } from './tableStore'
 import PanelSelect from './PanelSelect.vue'
 import RelationshipSelect from './RelationshipSelect.vue'
 
@@ -117,16 +118,23 @@ function setFixed(params: URLSearchParams, param: string, value: unknown) {
  * record, keeps it here only. */
 const inUrl = router.route.value.resource === props.schema.resource && !router.route.value.form && !props.recordKey && !link && !props.block.id
 const fromUrl = inUrl ? router.listQuery() : new URLSearchParams()
+const store = tableStore(router.route.value, props.block.id ?? props.schema.resource)
+/** With "Remember filters" on, the table starts on its last filters, search and sort; a link that says its own wins. */
+const remembered = store.get<string>('filters')
+const remember = ref(remembered !== undefined)
+const initial = remembered !== undefined && ![...fromUrl.keys()].some((param) => param !== 'page' && param !== 'per_page')
+  ? new URLSearchParams(remembered)
+  : fromUrl
 
 const page = ref(Number(fromUrl.get('page')) || 1)
 /** The block's page size over its table's. */
 const ownPerPage = props.block.per_page ?? table.per_page
 const perPage = ref(Number(fromUrl.get('per_page')) || ownPerPage)
-const sort = ref(fromUrl.get('sort') ?? '') // `price`, `-price` or none
-const search = ref(fromUrl.get('search') ?? '')
+const sort = ref(initial.get('sort') ?? '') // `price`, `-price` or none
+const search = ref(initial.get('search') ?? '')
 /** Filter values keyed by their query parameter, e.g. `filter[price][min]`. Blank means unset. */
 const filters = reactive<{ [param: string]: string }>(
-  Object.fromEntries([...fromUrl].filter(([param]) => shownFilters.some((filter) => param.startsWith(`filter[${filter.key}]`)))),
+  Object.fromEntries([...initial].filter(([param]) => shownFilters.some((filter) => param.startsWith(`filter[${filter.key}]`)))),
 )
 // A filter starts on its `default`, unless the URL says otherwise: there a cleared one stays as `filter[key]=`.
 for (const filter of shownFilters) {
@@ -169,9 +177,7 @@ if (inUrl) {
     const list = new URLSearchParams()
     if (page.value > 1) list.set('page', String(page.value))
     if (perPage.value !== ownPerPage) list.set('per_page', String(perPage.value))
-    if (sort.value) list.set('sort', sort.value)
-    if (search.value) list.set('search', search.value)
-    for (const [param, value] of Object.entries(filters)) if (value !== '' || startsSet(param)) list.set(param, value)
+    for (const [param, value] of listState()) list.set(param, value)
     router.setListQuery(list)
   }, { immediate: true }) // immediate: a filter that starts on its default shows in the URL, so a link keeps it
 }
@@ -180,6 +186,16 @@ if (inUrl) {
 function startsSet(param: string) {
   return shownFilters.some((filter) => filter.props?.default !== undefined && param.startsWith(`filter[${filter.key}]`))
 }
+
+/** The sort, search and filters that differ from the defaults: what the URL and "Remember filters" keep. */
+function listState() {
+  const list = new URLSearchParams()
+  if (sort.value) list.set('sort', sort.value)
+  if (search.value) list.set('search', search.value)
+  for (const [param, value] of Object.entries(filters)) if (value !== '' || startsSet(param)) list.set(param, value)
+  return list
+}
+watch([query, remember], () => store.set('filters', remember.value ? listState().toString() : undefined))
 
 /** A reload keeps the old rows until the new ones come; only one slower than this dims them, so a quick
  * answer doesn't flicker. */
@@ -608,14 +624,15 @@ const openId = computed(() => {
           <span data-part="label">{{ t('Search') }}</span>
           <input data-part="control" type="search" :value="search" @input="typeSearch(($event.target as HTMLInputElement).value)" />
         </label>
-        <Popover v-if="table.ui.filters.menu && toolbarFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
+        <Popover v-if="table.ui.filters.menu && shownFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
           content-class="panel-filter-popover panel-filters-menu">
           <template #trigger>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
             <span :class="{ 'panel-sr-only': !table.ui.filters.label }">{{ t('Filters') }}</span><span v-if="table.ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
           </template>
-          <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
-            :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+          <FilterControl v-for="filter in shownFilters" :key="filter.key" :filter="filter" :options="options(filter)"
+            :values="filters" :id="`${id}-menu-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+          <label data-part="remember"><input type="checkbox" :checked="remember" @change="remember = ($event.target as HTMLInputElement).checked" /> {{ t('Remember filters') }}</label>
           <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" data-part="clear" @click="clearAll">{{ t('Clear all') }}</button>
         </Popover>
         <template v-else-if="toolbarFilters.length">
@@ -626,6 +643,7 @@ const openId = computed(() => {
           <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
             <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
               :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+            <label data-part="remember"><input type="checkbox" :checked="remember" @change="remember = ($event.target as HTMLInputElement).checked" /> {{ t('Remember filters') }}</label>
           </div>
         </template>
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" data-part="card-actions">

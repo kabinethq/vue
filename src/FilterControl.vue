@@ -26,6 +26,24 @@ const to = () => {
 }
 const setFrom = (day: string) => emit('set', `${param}[from]`, day && bound(day))
 const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addDays(day, 1)))
+
+/** Ranges a click sets, as [from, to] days in the user's calendar. */
+const presets = (): [string, string, string][] => {
+  const today = dayOf(new Date().toISOString(), zone)
+  const month = `${today.slice(0, 8)}01`
+  const lastMonthEnd = addDays(month, -1)
+  return [
+    [t('Today'), today, today],
+    [t('Yesterday'), addDays(today, -1), addDays(today, -1)],
+    [t('Last 7 days'), addDays(today, -6), today],
+    [t('This month'), month, today],
+    [t('Last month'), `${lastMonthEnd.slice(0, 8)}01`, lastMonthEnd],
+  ]
+}
+const pick = (start: string, end: string) => {
+  setFrom(start)
+  setTo(end)
+}
 </script>
 
 <template>
@@ -55,5 +73,9 @@ const setTo = (day: string) => emit('set', `${param}[before]`, day && bound(addD
       @change="setFrom(($event.target as HTMLInputElement).value)" />
     <input data-part="control" type="date" :aria-label="t('{label} to', { label })" :value="to()"
       @change="setTo(($event.target as HTMLInputElement).value)" />
+    <span data-part="presets">
+      <button v-for="[name, start, end] in presets()" :key="name" type="button" class="panel-button" data-variant="ghost"
+        :aria-pressed="from() === start && to() === end" @click="pick(start, end)">{{ name }}</button>
+    </span>
   </fieldset>
 </template>
