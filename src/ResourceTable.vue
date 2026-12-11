@@ -382,6 +382,8 @@ function keptState(name: Choice): boolean | 'indeterminate' {
 function toggleKept(name: Choice) {
   kept[name] = keptState(name) === true ? undefined : choices[name]()
   store.set(name, kept[name])
+  const choice = t(({ filters: 'Filters', hidden: 'Columns', density: 'Density', per_page: 'Rows per page', widths: 'Column widths' } as const)[name])
+  flash.value = t(kept[name] === undefined ? '{choice}: forgotten.' : '{choice}: saved.', { choice })
 }
 const keptTitle = (name: Choice) => t(({ false: 'Not saved', true: 'Saved', indeterminate: 'Saved, then changed: tick to save this' } as const)[String(keptState(name)) as 'false'])
 
