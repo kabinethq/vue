@@ -518,7 +518,6 @@
   @media (prefers-reduced-motion: reduce) { [data-part='skeleton'] span { animation: none; } }
   .panel-card[data-part='table'] th [data-part='resize'] { position: absolute; top: 0; right: -3px; bottom: 0; width: 6px; cursor: col-resize; z-index: 1; }
   .panel-card[data-part='table'] th [data-part='resize']:hover { background: var(--panel-accent); opacity: 0.4; }
-  .panel-card [data-part='remember'], .panel-filters-menu [data-part='remember'] { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--panel-muted); }
 
   .panel-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: var(--panel-gap); }
   .panel-chips [data-part='chip'] {

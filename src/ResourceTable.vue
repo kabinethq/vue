@@ -372,6 +372,8 @@ const percents = computed(() => {
   const whole = sum + (shown.length - known.length) * average
   return Object.fromEntries(shown.map((key) => [key, Math.round((widths[key] ?? average) / whole * 1000) / 10]))
 })
+/** The # column keeps a fixed width; the user's own is in pixels, under `#` with the shares. */
+const keyWidth = computed(() => (widths['#'] ? `${widths['#']}px` : '4rem'))
 const widthOf = (column: FieldSchema) => (percents.value[column.key] ? `${percents.value[column.key]}%` : column.props?.width as string | undefined)
 
 /** Columns the user hid, or by default those that start hidden (`toggleable: hidden`). */
@@ -440,6 +442,18 @@ function resize(key: string, event: PointerEvent) {
   addEventListener('pointerup', stop)
 }
 
+function resizeKey(event: PointerEvent) {
+  const start = (event.target as HTMLElement).closest('th')!.getBoundingClientRect().width
+  const from = event.clientX
+  const move = (moved: PointerEvent) => (widths['#'] = Math.round(Math.max(32, start + moved.clientX - from)))
+  const stop = () => {
+    removeEventListener('pointermove', move)
+    removeEventListener('pointerup', stop)
+  }
+  addEventListener('pointermove', move)
+  addEventListener('pointerup', stop)
+}
+
 /** The form field a column's cell edits (`edit`), when this user may change it on this record; the server checks
  * again. */
 function editField(column: FieldSchema, record: Record) {
@@ -488,7 +502,7 @@ const actionsWidth = computed(() => opensByButtons
   ? `calc(${rows.value.length ? Math.max(...rows.value.map(iconsOf)) : 1} * 32px + 20px)`
   : rowButtons ? `calc(${rowButtons} * 5rem + 1rem)` : undefined)
 const minWidth = computed(() => `calc(${[
-  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyShown ? ['4rem'] : []),
+  ...(bulkActions.length ? ['2.5rem'] : []), ...(keyShown ? [keyWidth.value] : []),
   ...columns.value.flatMap((column) => widthOf(column)?.endsWith('%') ? [] : widthOf(column) ?? []),
   ...(actionsWidth.value ? [actionsWidth.value] : []),
   `${columns.value.filter((column) => !widthOf(column) || widthOf(column)!.endsWith('%')).length} * ${SHARED_MIN}`,
@@ -695,8 +709,8 @@ const clearable = computed(() => chips.value.some((chip) => !chip.filter.props?.
 const perPageOptions = computed<Option[]>(() => [...new Set([...(table.ui.per_page_options ?? []), ownPerPage])].sort((a, b) => a - b)
   .map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
 /** The cells before the first column (Select, #) stay with it when it's sticky: their widths say where it starts. */
-const lead = [bulkActions.length ? '2.5rem' : '', keyShown ? '4rem' : ''].filter(Boolean)
-const leadStyle = { '--sticky-2': lead[0], '--sticky-3': lead.length === 2 ? `calc(${lead[0]} + ${lead[1]})` : undefined }
+const lead = computed(() => [bulkActions.length ? '2.5rem' : '', keyShown ? keyWidth.value : ''].filter(Boolean))
+const leadStyle = computed(() => ({ '--sticky-2': lead.value[0], '--sticky-3': lead.value.length === 2 ? `calc(${lead.value[0]} + ${lead.value[1]})` : undefined }))
 const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
 
 /** `34 rows`, or narrowed `34 of 340 rows`. The server counts every record without the filters the table sends,
@@ -743,7 +757,6 @@ const openId = computed(() => {
           </template>
           <FilterControl v-for="filter in shownFilters" :key="filter.key" :filter="filter" :options="options(filter)"
             :values="filters" :id="`${id}-menu-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
-          <label data-part="remember"><Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" /> {{ t('Remember filters') }}</label>
           <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" data-part="clear" @click="clearAll">{{ t('Clear all') }}</button>
         </Popover>
         <template v-else-if="toolbarFilters.length">
@@ -754,7 +767,6 @@ const openId = computed(() => {
           <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
             <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
               :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
-            <label data-part="remember"><Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" /> {{ t('Remember filters') }}</label>
           </div>
         </template>
         <Popover class="panel-button" data-variant="ghost" data-part="settings" content-class="panel-filter-popover panel-table-settings">
@@ -786,6 +798,10 @@ const openId = computed(() => {
             <PanelSelect :id="`${id}-per-page`" :aria-label="t('Rows per page')" :model-value="String(perPage)" :options="perPageOptions"
               @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
           </div>
+          <label v-if="shownFilters.length" data-part="choice">
+            <Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" />
+            {{ t('Remember filters') }}
+          </label>
           <label data-part="choice">
             <Checkbox :model-value="keptState('widths')" :title="keptTitle('widths')" @update:model-value="toggleKept('widths')" />
             {{ t('Column widths') }}
@@ -845,7 +861,7 @@ const openId = computed(() => {
             <th v-if="bulkActions.length" style="width: 2.5rem">
               <Checkbox :aria-label="t('Select all rows')" :model-value="selectAllState" @update:model-value="toggleAll" />
             </th>
-            <th v-if="keyShown" style="width: 4rem">#</th>
+            <th v-if="keyShown" :style="{ width: keyWidth }">#<span data-part="resize" aria-hidden="true" @pointerdown.stop.prevent="resizeKey" @click.stop></span></th>
             <th v-for="column in columns" :key="column.key" :style="{ width: widthOf(column) }" :aria-sort="ariaSort(column.key)"
               :data-sortable="column.props?.sortable ? '' : undefined" :data-kind="column.component">
               <button v-if="column.props?.sortable" type="button" data-part="sort" @click="toggleSort(column)">
