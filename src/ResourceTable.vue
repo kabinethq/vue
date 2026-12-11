@@ -120,9 +120,8 @@ function setFixed(params: URLSearchParams, param: string, value: unknown) {
 const inUrl = router.route.value.resource === props.schema.resource && !router.route.value.form && !props.recordKey && !link && !props.block.id
 const fromUrl = inUrl ? router.listQuery() : new URLSearchParams()
 const store = tableStore(router.route.value, props.block.id ?? props.schema.resource)
-/** With "Remember filters" on, the table starts on its last filters, search and sort; a link that says its own wins. */
+/** Kept filters, search and sort start the table; a link that says its own wins. */
 const remembered = store.get<string>('filters')
-const remember = ref(remembered !== undefined)
 const initial = remembered !== undefined && ![...fromUrl.keys()].some((param) => param !== 'page' && param !== 'per_page')
   ? new URLSearchParams(remembered)
   : fromUrl
@@ -196,7 +195,6 @@ function listState() {
   for (const [param, value] of Object.entries(filters)) if (value !== '' || startsSet(param)) list.set(param, value)
   return list
 }
-watch([query, remember], () => store.set('filters', remember.value ? listState().toString() : undefined))
 
 /** A reload keeps the old rows until the new ones come; only one slower than this dims them, so a quick
  * answer doesn't flicker. */
@@ -337,9 +335,20 @@ const standaloneActions = actions.filter((action) => action.target === 'standalo
 /** `table-layout: fixed` takes a column's `width` as given; the rest share what is left. Below the sum of the
  * fixed widths and a floor for each of the others, the table scrolls inside its block instead of squeezing. */
 const SHARED_MIN = '6rem'
-/** The user's own widths, as percents of the table, over the server's. */
+/** The user's own widths, as shares, over the server's. */
 const widths = reactive<{ [key: string]: number }>({ ...store.get<{ [key: string]: number }>('widths') })
-const widthOf = (column: FieldSchema) => (widths[column.key] ? `${widths[column.key]}%` : column.props?.width as string | undefined)
+/** Shares count among the shown columns only: hiding one widens the rest in proportion, and a column shown with
+ * no share of its own takes the others' average. */
+const percents = computed(() => {
+  const shown = columns.value.map((column) => column.key)
+  const known = shown.filter((key) => widths[key])
+  if (!known.length) return {} as { [key: string]: number }
+  const sum = known.reduce((total, key) => total + widths[key], 0)
+  const average = sum / known.length
+  const whole = sum + (shown.length - known.length) * average
+  return Object.fromEntries(shown.map((key) => [key, Math.round((widths[key] ?? average) / whole * 1000) / 10]))
+})
+const widthOf = (column: FieldSchema) => (percents.value[column.key] ? `${percents.value[column.key]}%` : column.props?.width as string | undefined)
 
 /** Columns the user hid, or by default those that start hidden (`toggleable: hidden`). */
 const hidden = ref(new Set(store.get<string[]>('hidden') ?? table.columns.filter((column) => column.props?.toggleable === 'hidden').map((column) => column.key)))
@@ -350,28 +359,31 @@ function toggleColumn(key: string, shown: boolean) {
   if (shown) next.delete(key)
   else next.add(key)
   hidden.value = next
-  store.set('hidden', [...next])
 }
 const density = ref(store.get<string>('density') ?? table.ui.density)
-function setDensity(value: string) {
-  density.value = value
-  store.set('density', value === table.ui.density ? undefined : value)
-}
-watch(perPage, (size) => store.set('per_page', size === ownPerPage ? undefined : size))
-/** Back to what the server says: columns, density, page size and widths; remembered filters stay. */
-function resetSettings() {
-  for (const name of ['hidden', 'density', 'per_page', 'widths']) store.set(name, undefined)
-  hidden.value = new Set(table.columns.filter((column) => column.props?.toggleable === 'hidden').map((column) => column.key))
-  density.value = table.ui.density
-  for (const key of Object.keys(widths)) delete widths[key]
-  if (perPage.value !== ownPerPage) narrow(() => (perPage.value = ownPerPage))
-}
 
-/** The server's widths again; the other settings stay. */
-function resetWidths() {
-  for (const key of Object.keys(widths)) delete widths[key]
-  store.set('widths', undefined)
+/** Each choice is kept only when the user ticks it, as it is then: a later change (a stray drag) isn't kept until
+ * they tick again. Unticking forgets it and leaves the table as it is. */
+const choices = {
+  filters: () => listState().toString(),
+  hidden: () => [...hidden.value].sort(),
+  density: () => density.value,
+  per_page: () => perPage.value,
+  widths: () => Object.fromEntries(Object.entries(widths).sort()),
 }
+type Choice = keyof typeof choices
+const kept = reactive(Object.fromEntries(Object.keys(choices).map((name) => [name, store.get(name)])) as { [name in Choice]?: unknown })
+/** Not kept, kept as it is now, or kept but changed since (`indeterminate`). */
+function keptState(name: Choice): boolean | 'indeterminate' {
+  if (kept[name] === undefined) return false
+  return JSON.stringify(kept[name]) === JSON.stringify(choices[name]()) || 'indeterminate'
+}
+/** Changed since: keep it as it is now; kept as it is: forget it. */
+function toggleKept(name: Choice) {
+  kept[name] = keptState(name) === true ? undefined : choices[name]()
+  store.set(name, kept[name])
+}
+const keptTitle = (name: Choice) => t(({ false: 'Not saved', true: 'Saved', indeterminate: 'Saved, then changed: tick to save this' } as const)[String(keptState(name)) as 'false'])
 
 /** Dragging a header's edge moves the border between it and the next column. Every column's width becomes a
  * share of the table, so the layout holds on another screen and the total stays the same. */
@@ -394,7 +406,6 @@ function resize(key: string, event: PointerEvent) {
   const stop = () => {
     removeEventListener('pointermove', move)
     removeEventListener('pointerup', stop)
-    store.set('widths', { ...widths })
   }
   addEventListener('pointermove', move)
   addEventListener('pointerup', stop)
@@ -703,7 +714,7 @@ const openId = computed(() => {
           </template>
           <FilterControl v-for="filter in shownFilters" :key="filter.key" :filter="filter" :options="options(filter)"
             :values="filters" :id="`${id}-menu-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
-          <label data-part="remember"><input type="checkbox" :checked="remember" @change="remember = ($event.target as HTMLInputElement).checked" /> {{ t('Remember filters') }}</label>
+          <label data-part="remember"><Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" /> {{ t('Remember filters') }}</label>
           <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" data-part="clear" @click="clearAll">{{ t('Clear all') }}</button>
         </Popover>
         <template v-else-if="toolbarFilters.length">
@@ -714,7 +725,7 @@ const openId = computed(() => {
           <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
             <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
               :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
-            <label data-part="remember"><input type="checkbox" :checked="remember" @change="remember = ($event.target as HTMLInputElement).checked" /> {{ t('Remember filters') }}</label>
+            <label data-part="remember"><Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" /> {{ t('Remember filters') }}</label>
           </div>
         </template>
         <Popover class="panel-button" data-variant="ghost" data-part="settings" content-class="panel-filter-popover panel-table-settings">
@@ -724,27 +735,32 @@ const openId = computed(() => {
             </svg>
             <span class="panel-sr-only">{{ t('Table settings') }}</span>
           </template>
-          <fieldset v-if="toggleable.length" data-part="columns">
-            <legend>{{ t('Columns') }}</legend>
-            <label v-for="column in toggleable" :key="column.key">
-              <input type="checkbox" :checked="!hidden.has(column.key)" @change="toggleColumn(column.key, ($event.target as HTMLInputElement).checked)" />
-              {{ label(column) }}
-            </label>
-          </fieldset>
-          <fieldset data-part="density">
-            <legend>{{ t('Density') }}</legend>
-            <span>
+          <div v-if="toggleable.length" data-part="choice">
+            <Checkbox :model-value="keptState('hidden')" :aria-label="`${t('Save')}: ${t('Columns')}`" :title="keptTitle('hidden')" @update:model-value="toggleKept('hidden')" />
+            <Popover class="panel-button" data-variant="ghost" data-part="columns" content-class="panel-table-settings" side="right">
+              <template #trigger>{{ t('Columns') }} <span aria-hidden="true">›</span></template>
+              <label v-for="column in toggleable" :key="column.key">
+                <Checkbox :model-value="!hidden.has(column.key)" @update:model-value="(shown: boolean | 'indeterminate') => toggleColumn(column.key, shown === true)" />
+                {{ label(column) }}
+              </label>
+            </Popover>
+          </div>
+          <div data-part="choice">
+            <Checkbox :model-value="keptState('density')" :aria-label="`${t('Save')}: ${t('Density')}`" :title="keptTitle('density')" @update:model-value="toggleKept('density')" />
+            <span data-part="density" role="group" :aria-label="t('Density')">
               <button v-for="value in ['normal', 'compact']" :key="value" type="button" class="panel-button" data-variant="ghost"
-                :aria-pressed="density === value" @click="setDensity(value)">{{ t(value === 'normal' ? 'Normal' : 'Compact') }}</button>
+                :aria-pressed="density === value" @click="density = value">{{ t(value === 'normal' ? 'Normal' : 'Compact') }}</button>
             </span>
-          </fieldset>
-          <div v-if="paged" class="panel-field">
-            <label data-part="label" :for="`${id}-per-page`">{{ t('Rows per page') }}</label>
-            <PanelSelect :id="`${id}-per-page`" :model-value="String(perPage)" :options="perPageOptions"
+          </div>
+          <div v-if="paged" data-part="choice">
+            <Checkbox :model-value="keptState('per_page')" :aria-label="`${t('Save')}: ${t('Rows per page')}`" :title="keptTitle('per_page')" @update:model-value="toggleKept('per_page')" />
+            <PanelSelect :id="`${id}-per-page`" :aria-label="t('Rows per page')" :model-value="String(perPage)" :options="perPageOptions"
               @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
           </div>
-          <button v-if="Object.keys(widths).length" type="button" class="panel-button" data-variant="ghost" data-part="reset-widths" @click="resetWidths">{{ t('Reset column widths') }}</button>
-          <button type="button" class="panel-button" data-variant="ghost" data-part="reset" @click="resetSettings">{{ t('Reset') }}</button>
+          <label data-part="choice">
+            <Checkbox :model-value="keptState('widths')" :title="keptTitle('widths')" @update:model-value="toggleKept('widths')" />
+            {{ t('Column widths') }}
+          </label>
         </Popover>
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" data-part="card-actions">
             <ActionButtons :actions="standaloneActions" @run="runStandalone" />

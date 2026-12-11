@@ -490,12 +490,9 @@
   .panel-filters-menu { display: grid; gap: var(--panel-gap); min-width: 240px; max-height: min(70vh, 36rem); overflow-y: auto; }
   .panel-filters-menu [data-part='clear'] { justify-self: end; }
   .panel-table-settings { display: grid; gap: var(--panel-gap); min-width: 220px; }
-  .panel-table-settings fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
-  .panel-table-settings legend { padding: 0; margin-bottom: 4px; font-size: 0.85rem; color: var(--panel-muted); }
-  .panel-table-settings label { display: inline-flex; align-items: center; gap: 6px; }
-  .panel-table-settings [data-part='density'] span { display: flex; gap: 4px; }
+  .panel-table-settings :is(label, [data-part='choice']) { display: flex; align-items: center; gap: 8px; }
+  .panel-table-settings [data-part='density'] { display: flex; gap: 4px; }
   .panel-table-settings [aria-pressed='true'] { color: var(--panel-accent); }
-  .panel-table-settings :is([data-part='reset'], [data-part='reset-widths']) { justify-self: end; }
   :where(.panel-card[data-part='table'] th) { position: relative; }
   [data-part='skeleton'] span {
     display: block; height: 0.8em; border-radius: 4px; background: color-mix(in srgb, var(--panel-muted) 25%, transparent);
