@@ -286,6 +286,10 @@ The panel's styles are in CSS `@layer`, so your own CSS wins without `!important
   (`invalid`, …), so selectors do not depend on markup.
 - **Badges by value:** a badge carries its value (`data-value`), so an app colours its own choices:
   `[data-part='badge'][data-value='paid'] { background: … }`.
+- **One resource or screen:** a page (and a form's dialog or drawer) carries `data-resource` and `data-view`
+  (`index`, `view`, `edit`, `create`, `page`), a custom or record page its `data-page`; a table's card carries
+  `data-resource` and, when the block is named, `data-block`:
+  `.panel-page[data-resource='users'][data-view='edit'] { … }`, `[data-part='table'][data-block='logins'] { … }`.
 - **Unsaved changes:** a changed field carries `data-changed` (a dot by its label and a `--panel-changed` border).
   Leaving a form with unsaved changes asks first: a link, closing its dialog, Back, closing the tab.
 

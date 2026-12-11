@@ -691,7 +691,7 @@ const openId = computed(() => {
 </script>
 
 <template>
-  <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined"
+  <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-block="block.id" :data-state="slow ? 'loading' : undefined"
     :data-density="density" :data-sticky-header="ui.sticky.header || undefined">
     <!-- The card's actions stand at its heading's right, or end the toolbar when it has none. -->
     <div v-if="heading" data-part="head">

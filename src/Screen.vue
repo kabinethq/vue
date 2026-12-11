@@ -80,7 +80,8 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
   <template v-else-if="screen">
     <RecordPage v-if="'schema' in screen" :key="`${screen.schema.resource}:${screen.id}:${screen.view}:${screen.page}`" :schema="screen.schema" :id="screen.id"
       :fill="screen.fill" :view="screen.view" :page="screen.page" mode="page" />
-    <section v-else class="panel-page">
+    <section v-else class="panel-page" :data-page="screen.page" :data-resource="screen.page ? undefined : route.resource"
+      :data-view="screen.page ? 'page' : 'index'">
       <header v-if="screen.page && screen.actions?.length" data-part="page-header">
         <h1>{{ screen.label }}</h1>
         <PageActions :page="screen.page" :actions="screen.actions" />

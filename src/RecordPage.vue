@@ -109,16 +109,18 @@ const blocks = computed(() => {
   return props.view ? props.schema.pages.view ?? [] : props.schema.pages.edit
 })
 const ready = computed(() => props.id === null || record.value !== null)
+/** Hooks for a theme's or an app's CSS: `[data-resource='users'][data-view='edit']`. */
+const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'page' : props.view ? 'view' : 'edit'))
 </script>
 
 <template>
-  <section v-if="mode === 'page'" class="panel-page">
+  <section v-if="mode === 'page'" class="panel-page" :data-resource="schema.resource" :data-view="shownAs" :data-page="page">
     <h1>{{ title }}</h1>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
     <Blocks v-if="ready" :blocks="blocks" :context="context" />
   </section>
 
-  <Dialog v-else :title="title" :variant="mode" @close="close">
+  <Dialog v-else :title="title" :variant="mode" :data-resource="schema.resource" :data-view="shownAs" :data-page="page" @close="close">
     <template #header>
       <button type="button" class="panel-button" data-variant="ghost" data-part="open-as-page"
         :aria-label="t('Open as page')" :title="t('Open as page')" @click="openAsPage">
