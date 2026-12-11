@@ -433,6 +433,9 @@
   :is([data-part='section'] > h2, [data-part='head'] > h2) { margin: 0; font-size: 1rem; font-weight: 600; }
   /* A table card's heading row: its title, its actions at the right. Without a title they end its toolbar. */
   [data-part='table'] > [data-part='head'] { display: flex; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
+  /* A record card's heading row: title left, actions right, wrapping under it when narrow. */
+  :is([data-part='view'], [data-part='form']) > [data-part='head'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
+  [data-part='head'] > [data-part='record-actions'] { margin: 0 0 0 auto; }
   /* One row at the right; what doesn't fit goes to its `⋯` menu (ResourceTable measures). The clip margin keeps
      focus rings. */
   [data-part='card-actions'] {

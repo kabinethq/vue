@@ -83,10 +83,13 @@ async function save() {
 
 <template>
   <section ref="section" class="panel-card" data-part="form">
-    <h2 v-if="heading">{{ heading }}</h2>
+    <div v-if="heading" data-part="head">
+      <h2>{{ heading }}</h2>
+      <RecordActions v-if="record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
+    </div>
     <p v-if="trashed" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
     <p v-else-if="!canEdit" class="panel-notice">{{ t('You can view this record but not change it.') }}</p>
-    <RecordActions v-if="record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
+    <RecordActions v-if="!heading && record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
     <!-- The whole form is disabled when the record can't be changed. -->
     <fieldset class="panel-fieldset" :disabled="!canEdit">
       <FormFields :fields="schema.form" :form="form" />

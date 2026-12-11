@@ -41,9 +41,12 @@ function text(entry: (typeof entries)[number]) {
 
 <template>
   <section class="panel-card" data-part="view">
-    <h2 v-if="heading">{{ heading }}</h2>
+    <div v-if="heading" data-part="head">
+      <h2>{{ heading }}</h2>
+      <RecordActions v-if="actions.length" :schema="schema" :record="record" :names="actions" />
+    </div>
     <p v-if="record.trashed === true" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
-    <RecordActions v-if="actions.length" :schema="schema" :record="record" :names="actions" />
+    <RecordActions v-if="!heading && actions.length" :schema="schema" :record="record" :names="actions" />
     <dl class="panel-infolist">
       <div v-for="entry in entries" :key="entry.key" data-part="entry" :data-kind="entry.component"
         :data-empty="record.values[entry.key] == null || undefined">
