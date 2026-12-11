@@ -262,6 +262,7 @@
 
 @layer panel.components {
   .panel-toolbar { display: flex; flex-wrap: wrap; gap: var(--panel-gap); align-items: end; margin-bottom: var(--panel-gap); }
+  .panel-toolbar [data-part='search'] { width: min(16rem, 100%); }
   .panel-range { border: 0; padding: 0; margin: 0; grid-template-columns: 6em 6em; }
   .panel-range [data-part='label'] { grid-column: 1 / -1; }
   .panel-range [data-part='presets'] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }

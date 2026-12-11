@@ -684,10 +684,11 @@ const openId = computed(() => {
     <p v-if="waiting" data-part="hint">Select a row in {{ masterLabel }}</p>
     <template v-else>
       <div class="panel-toolbar">
-        <label v-if="table.ui.search" class="panel-field">
-          <span data-part="label">{{ t('Search') }}</span>
-          <input data-part="control" type="search" :value="search" @input="typeSearch(($event.target as HTMLInputElement).value)" />
-        </label>
+        <!-- No label above it: the placeholder says what it is, so it sits in one row with the buttons. -->
+        <span v-if="table.ui.search" class="panel-field" data-part="search">
+          <input data-part="control" type="search" :placeholder="t('Search')" :aria-label="t('Search')" :value="search"
+            @input="typeSearch(($event.target as HTMLInputElement).value)" />
+        </span>
         <Popover v-if="table.ui.filters.menu && shownFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
           content-class="panel-filter-popover panel-filters-menu">
           <template #trigger>
