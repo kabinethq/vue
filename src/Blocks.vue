@@ -2,6 +2,7 @@
 // The one block renderer: custom pages and a resource's own screens alike. Containers recurse;
 // `table` blocks fetch their resource's schema (cached per user). `form`, `infolist` and `actions` blocks
 // belong to a resource's create / edit / view page and work on its record, passed down as `context`.
+import { headings } from './look'
 import { inject, provide, reactive, watchEffect } from 'vue'
 import Tabs from './ui/Tabs.vue'
 import { api, type Block, type PanelSchema, type Record, type TableBlock } from './api'
@@ -56,9 +57,12 @@ const tableOf = (block: Block) => (block.type === 'table' ? block : lone(block))
 
 /** A table's own `heading`, or none; without one, a record's related table names what it lists, unless a labelled
  * section around it already does. */
+/** A table's own heading; else, outside a section, its resource's name: a relation's always, any table's under bar
+ * headings (a bar with no title says nothing). */
 function headingOf(table: TableBlock) {
   if (table.heading !== undefined) return table.heading || undefined
-  return (table.relation || table.record_filter) && !placed.find((p) => p.table === table)?.section ? schemas[table.resource]?.label : undefined
+  const named = headings.value === 'bar' || table.relation || table.record_filter
+  return named && !placed.find((p) => p.table === table)?.section ? schemas[table.resource]?.label : undefined
 }
 const masterOf = (table: TableBlock) => placed.find((p) => p.table.id !== undefined && p.table.id === table.master?.block)
 /** The named tables fed by `id`, down the whole chain (the server rules out cycles). */
