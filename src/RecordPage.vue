@@ -78,6 +78,7 @@ const context = computed<RecordContext>(() => ({
   placed: placedActions(blocks.value),
   edit: () => router.openForm(props.schema, props.id, undefined, props.mode === 'page' ? undefined : props.mode),
   heading: barred.value ? title.value : undefined,
+  headActions: barred.value && lead.value ? lead.value.names : undefined,
 }))
 
 /** The actions the page's `actions` blocks name, wherever they sit (a section, a tab). */
@@ -110,8 +111,12 @@ const blocks = computed(() => {
   if (props.page) return recordPage.value?.layout ?? []
   return props.view ? props.schema.pages.view ?? [] : props.schema.pages.edit
 })
-/** Under `bar` headings a page's title goes into its first card's bar, when that card is the record's own. */
-const barred = computed(() => props.mode === 'page' && headings.value === 'bar' && ['infolist', 'form'].includes(blocks.value[0]?.type ?? ''))
+/** Under `bar` headings a page's title goes into its first card's bar, when that card is the record's own. A
+ * leading `actions` block goes into that bar too. */
+const lead = computed(() => (blocks.value[0]?.type === 'actions' ? blocks.value[0] : undefined))
+const barred = computed(() => props.mode === 'page' && headings.value === 'bar'
+  && ['infolist', 'form'].includes(blocks.value[lead.value ? 1 : 0]?.type ?? ''))
+const shown = computed(() => (barred.value && lead.value ? blocks.value.slice(1) : blocks.value))
 const ready = computed(() => props.id === null || record.value !== null)
 /** Hooks for a theme's or an app's CSS: `[data-resource='users'][data-view='edit']`. */
 const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'page' : props.view ? 'view' : 'edit'))
@@ -121,7 +126,7 @@ const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'pag
   <section v-if="mode === 'page'" class="panel-page" :data-resource="schema.resource" :data-view="shownAs" :data-page="page">
     <h1 :class="{ 'panel-sr-only': barred }">{{ title }}</h1>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
-    <Blocks v-if="ready" :blocks="blocks" :context="context" />
+    <Blocks v-if="ready" :blocks="shown" :context="context" />
   </section>
 
   <Dialog v-else :title="title" :variant="mode" :data-resource="schema.resource" :data-view="shownAs" :data-page="page" @close="close">
@@ -135,6 +140,6 @@ const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'pag
       </button>
     </template>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
-    <Blocks v-if="ready" :blocks="blocks" :context="context" />
+    <Blocks v-if="ready" :blocks="shown" :context="context" />
   </Dialog>
 </template>

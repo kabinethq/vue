@@ -15,11 +15,12 @@ import CustomCell from './CustomCell.vue'
 import HtmlContent from './HtmlContent.vue'
 import CopyButton from './CopyButton.vue'
 
-const props = defineProps<{ schema: PanelSchema; record: Record; placed?: string[]; heading?: string }>()
+const props = defineProps<{ schema: PanelSchema; record: Record; placed?: string[]; heading?: string; headActions?: string[] }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
 const entries = props.schema.infolist ?? []
 const actions = props.schema.actions.filter((action) => action.target === 'record' && (action.display?.on?.includes('view') ?? true)).map((action) => action.name)
   .filter((name) => !props.placed?.includes(name))
+const headed = [...(props.headActions ?? []), ...actions]
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')
 
@@ -43,7 +44,7 @@ function text(entry: (typeof entries)[number]) {
   <section class="panel-card" data-part="view">
     <div v-if="heading" data-part="head">
       <h2>{{ heading }}</h2>
-      <RecordActions v-if="actions.length" :schema="schema" :record="record" :names="actions" />
+      <RecordActions v-if="headed.length" :schema="schema" :record="record" :names="headed" />
     </div>
     <p v-if="record.trashed === true" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
     <RecordActions v-if="!heading && actions.length" :schema="schema" :record="record" :names="actions" />

@@ -13,7 +13,7 @@ import { api, FormRecordKey, Stale, type Invalid, type Record, type Values } fro
 import { recordInput, useFormSync } from './recordForm'
 import { DraftKey, useRouter, type Fill } from './router'
 
-const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[]; heading?: string }>()
+const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[]; heading?: string; headActions?: string[] }>()
 const emit = defineEmits<{ saved: [Record]; close: [] }>()
 const form = useForm(props.schema.form, props.record?.values ?? defaults(), !!props.record)
 // A form page opened from a dialog starts from what was typed there; the dialog's form offers it while changed.
@@ -32,6 +32,7 @@ const trashed = props.record?.trashed === true
 /** The record actions that say they show on its edit form (`display.on`). */
 const actions = props.schema.actions.filter((action) => action.target === 'record' && action.display?.on?.includes('edit')).map((action) => action.name)
   .filter((name) => !props.placed?.includes(name))
+const headed = [...(props.headActions ?? []), ...actions]
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')
 /** Someone else changed the record since it loaded: Reload rereads it, and the form remounts with it,
@@ -85,7 +86,7 @@ async function save() {
   <section ref="section" class="panel-card" data-part="form">
     <div v-if="heading" data-part="head">
       <h2>{{ heading }}</h2>
-      <RecordActions v-if="record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
+      <RecordActions v-if="record && !trashed && headed.length" :schema="schema" :record="record" :names="headed" />
     </div>
     <p v-if="trashed" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
     <p v-else-if="!canEdit" class="panel-notice">{{ t('You can view this record but not change it.') }}</p>
