@@ -121,6 +121,8 @@
 
   .panel-table { width: 100%; border-collapse: collapse; }
   .panel-table th, .panel-table td { text-align: left; padding: 10px; border-bottom: 1px solid var(--panel-border); }
+  /* A row's height: a theme sets the token, a compact table halves it (and the buttons in it). */
+  .panel-table tbody :is(td, th) { padding-block: var(--panel-row-pad, 10px); }
   /* The header is a quiet band: tinted, small caps, its corners following the card's. */
   .panel-table thead th {
     padding-block: 9px; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--panel-muted);
@@ -679,7 +681,8 @@
     --panel-surface: var(--panel-surface-raised);
   }
   [data-part='table'] tbody { transition: opacity 0.15s; }
-  [data-part='table'][data-density='compact'] .panel-table :is(td, tbody th) { padding-block: 4px; }
+  [data-part='table'][data-density='compact'] { --panel-row-pad: 3px; }
+  [data-part='table'][data-density='compact'] .panel-table td .panel-button { padding-block: 2px; }
   /* A sticky header needs the table to scroll on its own: a scroll box that clips sideways also takes the vertical. */
   [data-part='table'][data-sticky-header] [data-part='scroll'] { max-height: min(75vh, 48rem); overflow-y: auto; }
   [data-part='table'][data-sticky-header] thead th { position: sticky; top: 0; z-index: 2; }
