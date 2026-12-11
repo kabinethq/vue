@@ -3,7 +3,7 @@
 // over it. The panel has one; page tabs mount one per tab. A hidden one keeps its page as it was, but not its
 // dialog: a modal holds the whole page, so it waits for the screen to be shown again (RecordPage keeps its values).
 import { t } from './i18n'
-import { provide, ref, shallowRef, watch } from 'vue'
+import { computed, provide, ref, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, user, type ActionSchema, type Block, type FormMode, type Key, type PanelSchema } from './api'
 import { dialogMode, RouterKey, type Fill, type Router } from './router'
@@ -11,6 +11,7 @@ import Blocks from './Blocks.vue'
 import RecordPage from './RecordPage.vue'
 import PageActions from './PageActions.vue'
 import { usePageTitle } from './pageTitle'
+import { headings } from './look'
 
 const props = defineProps<{ router: Router }>()
 provide(RouterKey, props.router)
@@ -62,6 +63,14 @@ watch([() => user.value?.id, () => route.value.overlay?.resource, () => route.va
   loadOverlay(() => api.schema(target.resource), (schema) => (overlay.value = { schema, ...target }))
 }, { immediate: true })
 
+/** Under bar headings an index's lone table carries the title as its card's bar; the h1 stays for screen readers. */
+const titled = computed(() => {
+  const shown = screen.value
+  if (!shown || !('blocks' in shown) || shown.page || headings.value !== 'bar') return null
+  const [only] = shown.blocks
+  return shown.blocks.length === 1 && only?.type === 'table' && only.heading === undefined ? [{ ...only, heading: shown.label }] : null
+})
+
 // A custom page or an index names the screen; a record's screen names it itself (RecordPage).
 usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label : ''), props.router)
 </script>
@@ -76,8 +85,8 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
         <h1>{{ screen.label }}</h1>
         <PageActions :page="screen.page" :actions="screen.actions" />
       </header>
-      <h1 v-else>{{ screen.label }}</h1>
-      <Blocks :blocks="screen.blocks" />
+      <h1 v-else :class="{ 'panel-sr-only': titled }">{{ screen.label }}</h1>
+      <Blocks :blocks="titled ?? screen.blocks" />
     </section>
   </template>
   <template v-if="router.shown.value">
