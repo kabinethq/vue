@@ -49,12 +49,14 @@ const props = defineProps<{
   below: string[]
 }>()
 const router = useRouter()
-const table = props.schema.table
+/** A block may show some of the table's columns, in its own order (`columns`). */
+const picked = props.block.columns?.flatMap((key) => props.schema.table.columns.filter((column) => column.key === key))
+const table = picked ? { ...props.schema.table, columns: picked } : props.schema.table
 /** A table without keys (`keyed: false`) lists rows that can't be opened, picked or acted on: they're told apart by
  * their place on the page. */
 const keyed = table.keyed !== false
 /** The built-in `#` column, unless a column of the table already shows the key (`key_column`). */
-const keyShown = keyed && !table.key_column
+const keyShown = keyed && !(table.key_column && table.columns.some((column) => column.key === table.key_column))
 /** An unpaged table (`paginated: false`) gets every row at once: no pager. */
 const paged = table.paginated !== false
 /** Element ids must stay unique with several tables on a page. */

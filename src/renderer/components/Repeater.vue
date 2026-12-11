@@ -8,7 +8,7 @@ import { FieldKeyKey, FormErrorsKey, useComponent } from '../panel'
 
 type Row = { [key: string]: JsonValue }
 const model = defineModel<Row[] | null>()
-const props = defineProps<{ label?: string; fields: FieldSchema[]; maxItems?: number; readonly?: boolean; error?: string; helper_text?: string }>()
+const props = defineProps<{ label?: string; fields: FieldSchema[]; maxItems?: number; inline?: boolean; readonly?: boolean; error?: string; helper_text?: string }>()
 const helper = useId()
 const key = inject(FieldKeyKey, '')
 const errors = inject(FormErrorsKey, {})
@@ -24,8 +24,13 @@ const remove = (index: number) => (model.value = rows().filter((_, i) => i !== i
 </script>
 
 <template>
-  <div class="panel-field panel-repeater" role="group" :aria-label="label" :aria-describedby="helper_text ? helper : undefined" :data-state="error ? 'invalid' : undefined">
+  <div class="panel-field panel-repeater" role="group" :aria-label="label" :aria-describedby="helper_text ? helper : undefined" :data-state="error ? 'invalid' : undefined"
+    :data-layout="inline ? 'inline' : undefined" :style="inline ? { '--repeater-fields': fields.length } : undefined">
     <span data-part="label">{{ label }}</span>
+    <!-- On one line, the labels once above the rows; each row's own stay for screen readers. -->
+    <div v-if="inline && rows().length" data-part="head" aria-hidden="true">
+      <span v-for="field in fields" :key="field.key">{{ field.props?.label ?? field.key }}</span>
+    </div>
     <ol data-part="rows">
       <li v-for="(row, index) in rows()" :key="index" data-part="row">
         <template v-for="(field, f) in fields" :key="field.key">
