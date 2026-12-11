@@ -5,7 +5,7 @@ import { computed, onScopeDispose, watchEffect } from 'vue'
 import { shownRouter, useRouter } from './router'
 
 /** The page's own `<title>` (the app's name), after the screen's. */
-const app = document.title
+export const app = document.title
 
 watchEffect(() => {
   const screen = shownRouter.value.title.value

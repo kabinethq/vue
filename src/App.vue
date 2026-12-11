@@ -3,7 +3,8 @@ import { t } from './i18n'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import DropdownMenu from './ui/DropdownMenu.vue'
 import MenuItem from './ui/MenuItem.vue'
-import { api, user, type MenuEntry, type NotificationsConfig } from './api'
+import { api, user, type Bootstrap, type MenuEntry, type NotificationsConfig } from './api'
+import { app } from './pageTitle'
 import { leaving, resourcePath, shownRouter } from './router'
 import LeaveDialog from './LeaveDialog.vue'
 import NavItems from './NavItems.vue'
@@ -33,6 +34,9 @@ const route = computed(() => shownRouter.value.route.value)
 
 const entries = ref<MenuEntry[]>([])
 const notifications = shallowRef<NotificationsConfig | null>(null)
+/** The header's name and logo: the server's `brand`, else the page's own title (the app's name). */
+const brand = shallowRef<NonNullable<Bootstrap['brand']>>({})
+const brandName = computed(() => brand.value.name ?? (app || t('Panel')))
 
 const pagePath = (page: string) => `/pages/${encodeURIComponent(page)}`
 const menu = computed(() => navTree(entries.value, pagePath))
@@ -55,6 +59,7 @@ watch(user, async (now, before) => {
   const boot = await api.bootstrap()
   entries.value = boot.menu
   notifications.value = boot.notifications
+  brand.value = boot.brand ?? {}
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
   useButtons(boot.buttons)
@@ -154,7 +159,10 @@ onBeforeUnmount(() => {
         aria-controls="panel-nav" :aria-expanded="navShown" :aria-label="navShown ? t('Hide menu') : t('Show menu')" @click="toggleNav">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" /></svg>
       </button>
-      <strong>{{ t('Panel') }}</strong>
+      <strong data-part="brand">
+        <img v-if="brand.logo" :src="brand.logo" :alt="brandName" />
+        <template v-else>{{ brandName }}</template>
+      </strong>
       <div data-part="zone" data-zone="header.start">
         <component :is="part" v-for="(part, index) in headerStart" :key="index" />
       </div>

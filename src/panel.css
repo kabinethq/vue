@@ -84,6 +84,7 @@
   .panel-header .panel-button[data-variant='ghost'] { background: none; border-color: transparent; box-shadow: none; color: var(--panel-muted); }
   .panel-header .panel-button[data-variant='ghost']:hover { background: var(--panel-hover); color: var(--panel-text); }
   .panel-header > strong { font-weight: 600; letter-spacing: -0.01em; }
+  .panel-header > strong > img { display: block; height: 1.75rem; width: auto; }
   .panel-nav { grid-area: nav; border-right: 1px solid var(--panel-border); padding: var(--panel-gap); background: var(--panel-surface); }
   .panel-nav [data-part='link'] {
     display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--panel-radius); color: var(--panel-muted); text-decoration: none;
@@ -409,7 +410,10 @@
    a dialog) drops its own frame so frames never nest. */
 @layer panel.components {
   .panel-page { display: grid; gap: calc(var(--panel-gap) * 2); align-content: start; min-width: 0; }
-  .panel-page > h1 { margin: 0; font-size: 1.5rem; font-weight: 650; }
+  .panel-page > h1, .panel-page > [data-part="page-header"] > h1 { margin: 0; font-size: 1.5rem; font-weight: 650; }
+  .panel-page > [data-part="page-header"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--panel-gap); }
+  [data-part="page-header"] > .panel-actions { margin: 0; }
+  [data-part="page-header"] > .panel-notice { flex-basis: 100%; }
   .panel-card .panel-card { border: 0; padding: 0; background: none; box-shadow: none; }
   [data-part='section'] { display: grid; gap: var(--panel-gap); align-content: start; min-width: 0; }
   :is([data-part='section'], [data-part='table']) > h2 { margin: 0; font-size: 1rem; font-weight: 600; }

@@ -5,10 +5,11 @@
 import { t } from './i18n'
 import { provide, ref, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
-import { api, user, type Block, type FormMode, type Key, type PanelSchema } from './api'
+import { api, user, type ActionSchema, type Block, type FormMode, type Key, type PanelSchema } from './api'
 import { dialogMode, RouterKey, type Fill, type Router } from './router'
 import Blocks from './Blocks.vue'
 import RecordPage from './RecordPage.vue'
+import PageActions from './PageActions.vue'
 import { usePageTitle } from './pageTitle'
 
 const props = defineProps<{ router: Router }>()
@@ -16,7 +17,7 @@ provide(RouterKey, props.router)
 const route = props.router.route
 
 /** What the path shows: a tree of blocks (a custom page or a resource's index), or a form page. */
-type Shown = { label: string; blocks: Block[] } | { schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; page?: string }
+type Shown = { label: string; blocks: Block[]; page?: string; actions?: ActionSchema[] } | { schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; page?: string }
 const screen = shallowRef<Shown | null>(null)
 /** The form open over the screen, from `?form=`. */
 const overlay = shallowRef<{ schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; mode?: FormMode } | null>(null)
@@ -44,7 +45,7 @@ watch([() => user.value?.id, () => route.value.path], () => {
   failure.value = ''
   const { page, resource, form } = route.value
   if (!user.value) return
-  if (page) loadScreen(() => api.page(page), (found) => (screen.value = { label: found.title ?? found.label, blocks: found.layout }))
+  if (page) loadScreen(() => api.page(page), (found) => (screen.value = { label: found.title ?? found.label, blocks: found.layout, page, actions: found.actions }))
   else if (resource) {
     loadScreen(() => api.schema(resource), (schema) => (screen.value = form ? { schema, ...form } : { label: schema.title ?? schema.label, blocks: schema.pages.index }))
   }
@@ -71,7 +72,11 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
     <RecordPage v-if="'schema' in screen" :key="`${screen.schema.resource}:${screen.id}:${screen.view}:${screen.page}`" :schema="screen.schema" :id="screen.id"
       :fill="screen.fill" :view="screen.view" :page="screen.page" mode="page" />
     <section v-else class="panel-page">
-      <h1>{{ screen.label }}</h1>
+      <header v-if="screen.page && screen.actions?.length" data-part="page-header">
+        <h1>{{ screen.label }}</h1>
+        <PageActions :page="screen.page" :actions="screen.actions" />
+      </header>
+      <h1 v-else>{{ screen.label }}</h1>
       <Blocks :blocks="screen.blocks" />
     </section>
   </template>
