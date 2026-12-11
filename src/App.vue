@@ -23,6 +23,7 @@ import { useButtons } from './buttons'
 import { setPanelZone } from './display'
 import { setLocale } from './i18n'
 import { chooseTheme, picker, theme, themes, useThemeSettings } from './themes'
+import { headings, sentHeadings } from './look'
 import { DropdownMenuItemIndicator, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from 'reka-ui'
 
 /** A plugin's own main area (page tabs: several screens), instead of the one screen. */
@@ -65,7 +66,7 @@ watch(user, async (now, before) => {
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
   useButtons(boot.buttons)
-  document.documentElement.dataset.headings = boot.headings ?? 'plain'
+  sentHeadings.value = boot.headings
   setPanelZone(boot.timezone)
   setLocale(boot.locale)
   const home = firstPath(menu.value)
@@ -118,6 +119,8 @@ watch(drawerOpen, async (open, wasOpen) => {
   else if (wasOpen && narrow.value) navToggle.value?.focus()
 })
 watch(() => route.value.path, () => (drawerOpen.value = false))
+// The backend's headings, else the shown theme's: a theme switch may change them.
+watch(headings, (style) => (document.documentElement.dataset.headings = style), { immediate: true })
 // A flash belongs to the page it was said on. `sync`: one said right after a navigation is for the new page.
 watch(() => route.value.path, () => (flash.value = ''), { flush: 'sync' })
 // A flash is a toast: it goes by itself after a few seconds, unless another took its place.

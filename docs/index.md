@@ -420,7 +420,9 @@ createKabinet({ plugins: await loadPlugins('/plugins/plugins.json') }).mount('#a
   list itself, relative to the page. Each folder has the plugin's build and its
   `plugin.json`: `{ name, vue, module: { file, integrity }, styles: [{ file, integrity }] }`.
 - A language pack has only `messages`: `{ name, messages: { uk: { file, integrity } } }`, plain JSON.
-- Without `module` it is a [theme](#themes): `{ name, label, styles: [{ file, integrity }] }`. No code, so no `vue`
+- Without `module` it is a [theme](#themes): `{ name, label, styles: [{ file, integrity }], defaults? }`. `defaults` is
+  the look it prefers where the backend says nothing: `{ "headings": "bar", "tables": { "density": "compact",
+  "sticky": { "header": true }, "filters": { "menu": true } } }`; what the backend sends wins. No code, so no `vue`
   check; its styles are not loaded with the plugin but when the theme is shown, each checked against its
   `integrity`.
 - The module's default export is the plugin. It imports `vue`, `@kabinet/vue` and `@kabinet/api` by name and gets

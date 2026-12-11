@@ -8,6 +8,7 @@ import * as api from '@kabinet/api'
 import * as kabinet from './index'
 import type { KabinetPlugin } from './renderer/panel'
 import { stylesheet } from './themes'
+import type { LookDefaults } from './look'
 
 /** `plugin.json` next to a plugin's files, written by its build. Paths are relative to it. Without `module` it is a
  * theme: only styles, put on the page when the user picks it. */
@@ -19,6 +20,8 @@ interface PluginManifest {
   vue?: string
   module?: { file: string; integrity?: string }
   styles?: { file: string; integrity?: string }[]
+  /** A theme's look where the backend says nothing: `{ headings: 'bar', tables: { density: 'compact' } }`. */
+  defaults?: LookDefaults
   /** A language pack: the panel's text by language (`{ uk: { file: 'uk.json' } }`), with no code either. */
   messages?: { [locale: string]: { file: string; integrity?: string } }
 }
@@ -48,7 +51,7 @@ async function load(folder: URL): Promise<KabinetPlugin> {
   const styles = (manifest.styles ?? []).map(style => ({ href: new URL(style.file, url).href, integrity: style.integrity }))
   if (!manifest.module && manifest.messages) return { messages: await messages(manifest.messages, url) }
   // No code, so no Vue to match: a theme's files load only once it is chosen (`themes.ts`).
-  if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles }] }
+  if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles, defaults: manifest.defaults }] }
   if (!sameVue(manifest.vue ?? '', vue.version)) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
   document.head.append(...styles.map(style => stylesheet(style.href, style.integrity)))
   const module = new URL(manifest.module.file, url).href

@@ -4,6 +4,7 @@
 // as it does the look (`theme.ts`). The browser keeps the user's choice and, apart, the files last shown: the next
 // load puts those back as soon as the panel's code runs, before plugins load and before mounting, so nothing flashes.
 import { shallowRef } from 'vue'
+import type { LookDefaults } from './look'
 
 export interface PanelTheme {
   /** The backend names it (`theme.name`); also `data-kabinet-theme` on <html> while it is shown. */
@@ -12,6 +13,8 @@ export interface PanelTheme {
   label: string
   /** Its stylesheets, each with its SRI hash when it has one. */
   styles: { href: string; integrity?: string }[]
+  /** The look it prefers where the backend says nothing (`headings`, `tables`). */
+  defaults?: LookDefaults
 }
 
 /** The bootstrap's say on themes (its `theme`, next to the look's `default` and `switcher`). */

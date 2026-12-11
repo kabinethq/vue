@@ -23,6 +23,7 @@ export { default as Icon } from './Icon.vue'
 export { registerIcons, type IconData } from './icons'
 export { loadPlugins, pluginOption } from './runtimePlugins'
 export type { PanelTheme } from './themes'
+export type { LookDefaults } from './look'
 // The panel's own building blocks, in its look (Reka UI underneath), for custom components and pages.
 export { default as Dialog } from './ui/Dialog.vue'
 export { default as ConfirmButton } from './ui/ConfirmButton.vue'

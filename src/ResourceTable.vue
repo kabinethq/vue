@@ -35,6 +35,7 @@ import ActionDialog from './ActionDialog.vue'
 import FilterControl from './FilterControl.vue'
 import CopyButton from './CopyButton.vue'
 import { tableStore } from './tableStore'
+import { tableLook } from './look'
 import PanelSelect from './PanelSelect.vue'
 import RelationshipSelect from './RelationshipSelect.vue'
 
@@ -360,7 +361,10 @@ function toggleColumn(key: string, shown: boolean) {
   else next.add(key)
   hidden.value = next
 }
-const density = ref(store.get<string>('density') ?? table.ui.density)
+/** The table's look, the theme's defaults filled in; it follows a theme switch. */
+const ui = computed(() => tableLook(table.ui))
+const pickedDensity = ref(store.get<string>('density'))
+const density = computed({ get: () => pickedDensity.value ?? ui.value.density, set: (value: string) => (pickedDensity.value = value) })
 
 /** Each choice is kept only when the user ticks it, as it is then: a later change (a stray drag) isn't kept until
  * they tick again. Unticking forgets it and leaves the table as it is. */
@@ -688,7 +692,7 @@ const openId = computed(() => {
 
 <template>
   <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined"
-    :data-density="density" :data-sticky-header="table.ui.sticky.header || undefined">
+    :data-density="density" :data-sticky-header="ui.sticky.header || undefined">
     <!-- The card's actions stand at its heading's right, or end the toolbar when it has none. -->
     <div v-if="heading" data-part="head">
       <h2 data-part="heading">{{ heading }}</h2>
@@ -708,11 +712,11 @@ const openId = computed(() => {
           <input data-part="control" type="search" :placeholder="t('Search')" :aria-label="t('Search')" :value="search"
             @input="typeSearch(($event.target as HTMLInputElement).value)" />
         </span>
-        <Popover v-if="table.ui.filters.menu && shownFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
+        <Popover v-if="ui.filters.menu && shownFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
           content-class="panel-filter-popover panel-filters-menu">
           <template #trigger>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
-            <span :class="{ 'panel-sr-only': !table.ui.filters.label }">{{ t('Filters') }}</span><span v-if="table.ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
+            <span :class="{ 'panel-sr-only': !ui.filters.label }">{{ t('Filters') }}</span><span v-if="ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
           </template>
           <FilterControl v-for="filter in shownFilters" :key="filter.key" :filter="filter" :options="options(filter)"
             :values="filters" :id="`${id}-menu-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
@@ -722,7 +726,7 @@ const openId = computed(() => {
         <template v-else-if="toolbarFilters.length">
           <button type="button" class="panel-button" data-variant="ghost" data-part="filters-toggle"
             :aria-expanded="filtersOpen" :aria-controls="`${id}-filters`" @click="filtersOpen = !filtersOpen">
-            <span :class="{ 'panel-sr-only': !table.ui.filters.label }">{{ t('Filters') }}</span><span v-if="table.ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
+            <span :class="{ 'panel-sr-only': !ui.filters.label }">{{ t('Filters') }}</span><span v-if="ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
           </button>
           <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
             <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
@@ -772,13 +776,13 @@ const openId = computed(() => {
           </span></template>
       </div>
 
-      <div v-if="table.ui.filters.chips && chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
+      <div v-if="ui.filters.chips && chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
         <span v-for="chip in chips" :key="chip.filter.key" data-part="chip">
           {{ chip.text }}
           <button v-if="!chip.filter.props?.required" type="button" data-part="remove" :aria-label="t('Remove filter {filter}', { filter: chip.text })"
             @click="narrow(() => clear(chip.filter))">×</button>
         </span>
-        <button v-if="clearable && !table.ui.filters.menu" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
+        <button v-if="clearable && !ui.filters.menu" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
       </div>
 
       <!-- The bar shows once rows are picked: until then its buttons would only stand disabled. -->
@@ -811,8 +815,8 @@ const openId = computed(() => {
       </div>
 
       <div data-part="scroll">
-      <table class="panel-table" :style="{ minWidth, ...(table.ui.sticky.column ? leadStyle : {}) }" :aria-busy="slow || undefined"
-        :data-sticky-column="table.ui.sticky.column || undefined" :data-lead="lead.length">
+      <table class="panel-table" :style="{ minWidth, ...(ui.sticky.column ? leadStyle : {}) }" :aria-busy="slow || undefined"
+        :data-sticky-column="ui.sticky.column || undefined" :data-lead="lead.length">
         <thead>
           <tr>
             <th v-if="bulkActions.length" style="width: 2.5rem">
