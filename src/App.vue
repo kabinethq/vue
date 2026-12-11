@@ -65,6 +65,7 @@ watch(user, async (now, before) => {
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
   useButtons(boot.buttons)
+  document.documentElement.dataset.headings = boot.headings ?? 'plain'
   setPanelZone(boot.timezone)
   setLocale(boot.locale)
   const home = firstPath(menu.value)

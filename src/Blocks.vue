@@ -46,9 +46,20 @@ function tables(blocks: Block[], section?: string): Placed[] {
   })
 }
 const placed = tables(page)
-/** A record's related table names what it lists, unless a labelled section around it already does. */
-const headingOf = (table: TableBlock) =>
-  (table.relation || table.record_filter) && !placed.find((p) => p.table === table)?.section ? schemas[table.resource]?.label : undefined
+/** A labelled section around just one table lends it its label and description: the table's actions then stand
+ * in the section's heading, at its right. */
+const lone = (block: Block) => (block.type === 'section' && block.label && block.children.length === 1 && block.children[0]!.type === 'table'
+  && block.children[0]!.heading === undefined ? block.children[0] as TableBlock : undefined)
+
+/** The table a block shows: itself, or a section's lone one. */
+const tableOf = (block: Block) => (block.type === 'table' ? block : lone(block))
+
+/** A table's own `heading`, or none; without one, a record's related table names what it lists, unless a labelled
+ * section around it already does. */
+function headingOf(table: TableBlock) {
+  if (table.heading !== undefined) return table.heading || undefined
+  return (table.relation || table.record_filter) && !placed.find((p) => p.table === table)?.section ? schemas[table.resource]?.label : undefined
+}
 const masterOf = (table: TableBlock) => placed.find((p) => p.table.id !== undefined && p.table.id === table.master?.block)
 /** The named tables fed by `id`, down the whole chain (the server rules out cycles). */
 const chainedBelow = (id: string): string[] =>
@@ -65,14 +76,15 @@ const schemas = reactive<{ [resource: string]: PanelSchema }>({})
 
 watchEffect(() => {
   for (const block of props.blocks) {
-    if (block.type === 'table' && !schemas[block.resource]) api.schema(block.resource).then((schema) => (schemas[block.resource] = schema))
+    const table = tableOf(block)
+    if (table && !schemas[table.resource]) api.schema(table.resource).then((schema) => (schemas[table.resource] = schema))
   }
 })
 </script>
 
 <template>
   <template v-for="(block, index) in blocks" :key="index">
-    <section v-if="block.type === 'section'" class="panel-card" data-part="section">
+    <section v-if="block.type === 'section' && !lone(block)" class="panel-card" data-part="section">
       <h2 v-if="block.label">{{ block.label }}</h2>
       <p v-if="block.description" data-part="description">{{ block.description }}</p>
       <Blocks :blocks="block.children" :context="context" />
@@ -88,10 +100,12 @@ watchEffect(() => {
     </Tabs>
 
     <!-- A relation manager means nothing without the page's record (a create page). -->
-    <ResourceTable v-else-if="block.type === 'table' && schemas[block.resource] && (!(block.record_filter || block.relation) || context?.record)"
-      :schema="schemas[block.resource]!" :block="block" :record-key="context?.record?.id"
+    <ResourceTable v-else-if="tableOf(block) && schemas[tableOf(block)!.resource] && (!(tableOf(block)!.record_filter || tableOf(block)!.relation) || context?.record)"
+      :schema="schemas[tableOf(block)!.resource]!" :block="tableOf(block)!" :record-key="context?.record?.id"
       :owner="context?.record ? { resource: context.schema.resource, canUpdate: context.record.can.update } : undefined"
-      :master="masterOf(block)" :heading="headingOf(block)" :below="block.id ? chainedBelow(block.id) : []" />
+      :master="masterOf(tableOf(block)!)" :below="tableOf(block)!.id ? chainedBelow(tableOf(block)!.id!) : []"
+      :heading="block.type === 'section' ? block.label : headingOf(block as TableBlock)"
+      :description="block.type === 'section' ? block.description : undefined" />
 
     <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :schema="context.schema"
       :record="context.record" :fill="context.fill" :placed="context.placed" @saved="context.saved" @close="context.close" />

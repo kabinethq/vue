@@ -277,6 +277,8 @@ The panel's styles are in CSS `@layer`, so your own CSS wins without `!important
 - **Tokens:** colors, radius and spacing come from `--panel-*` custom properties (`--panel-accent`,
   `--panel-bg`, `--panel-surface`, `--panel-radius`, `--panel-gap`, …). Each color is
   `light-dark(light, dark)`: the device picks, unless `data-theme="light"` or `"dark"` on `<html>` fixes one.
+  With the bootstrap's `headings: bar` (`data-headings="bar"` on `<html>`), a card's title is a strip in
+  `--panel-heading-bg` / `--panel-heading-text` (the accent by default).
 - **Light and dark:** the backend names the starting look and whether users may switch it (bootstrap `theme`); the
   switcher in the header cycles device → light → dark and keeps the choice in the browser.
 - **Themes:** a whole other look, loaded at runtime and picked in the user's menu: see [Themes](#themes).

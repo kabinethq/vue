@@ -46,6 +46,8 @@ const props = defineProps<{
   owner?: { resource: string; canUpdate: boolean }
   master?: { table: TableBlock; section?: string }
   heading?: string
+  /** Under the heading: a lone table's section's. */
+  description?: string
   below: string[]
 }>()
 const router = useRouter()
@@ -581,7 +583,17 @@ const openId = computed(() => {
 
 <template>
   <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined">
-    <h2 v-if="heading" data-part="heading">{{ heading }}</h2>
+    <!-- The card's actions stand at its heading's right, or end the toolbar when it has none. -->
+    <div v-if="heading" data-part="head">
+      <h2 data-part="heading">{{ heading }}</h2>
+      <span v-if="standaloneActions.length || creates" data-part="card-actions">
+        <ActionButtons :actions="standaloneActions" @run="runStandalone" />
+        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
+          <ButtonLabel icon="plus" :label="t('New')" />
+        </button>
+      </span>
+    </div>
+    <p v-if="description" data-part="description">{{ description }}</p>
     <p v-if="waiting" data-part="hint">Select a row in {{ masterLabel }}</p>
     <template v-else>
       <div class="panel-toolbar">
@@ -608,9 +620,12 @@ const openId = computed(() => {
               :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
           </div>
         </template>
-        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
-          <ButtonLabel icon="plus" :label="t('New')" />
-        </button>
+        <template v-if="!heading"><span v-if="standaloneActions.length || creates" data-part="card-actions">
+            <ActionButtons :actions="standaloneActions" @run="runStandalone" />
+            <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
+              <ButtonLabel icon="plus" :label="t('New')" />
+            </button>
+          </span></template>
       </div>
 
       <div v-if="chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
@@ -622,9 +637,6 @@ const openId = computed(() => {
         <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
       </div>
 
-      <p v-if="standaloneActions.length" class="panel-actions" data-part="standalone">
-        <ActionButtons :actions="standaloneActions" @run="runStandalone" />
-      </p>
       <!-- The bar shows once rows are picked: until then its buttons would only stand disabled. -->
       <p v-if="bulkActions.length && selectedCount > 0" class="panel-actions" data-part="bulk">
         <span>{{ selectedCount }} selected</span>

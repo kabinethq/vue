@@ -113,7 +113,8 @@
   .panel-main { grid-area: main; box-sizing: border-box; padding: calc(var(--panel-gap) * 2); display: grid; gap: calc(var(--panel-gap) * 2); align-content: start; }
   .panel-card {
     background: var(--panel-surface); border: 1px solid var(--panel-border); border-radius: calc(var(--panel-radius) + 4px);
-    padding: calc(var(--panel-gap) * 1.5); box-shadow: var(--panel-shadow);
+    --panel-card-pad: calc(var(--panel-gap) * 1.5);
+    padding: var(--panel-card-pad); box-shadow: var(--panel-shadow);
   }
 
   .panel-table { width: 100%; border-collapse: collapse; }
@@ -261,7 +262,6 @@
 
 @layer panel.components {
   .panel-toolbar { display: flex; flex-wrap: wrap; gap: var(--panel-gap); align-items: end; margin-bottom: var(--panel-gap); }
-  .panel-toolbar [data-part='create'] { margin-left: auto; }
   .panel-range { border: 0; padding: 0; margin: 0; grid-template-columns: 6em 6em; }
   .panel-range [data-part='label'] { grid-column: 1 / -1; }
   .panel-table th [data-part='sort'] {
@@ -414,11 +414,27 @@
   .panel-page > [data-part="page-header"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--panel-gap); }
   [data-part="page-header"] > .panel-actions { margin: 0; }
   [data-part="page-header"] > .panel-notice { flex-basis: 100%; }
-  .panel-card .panel-card { border: 0; padding: 0; background: none; box-shadow: none; }
+  .panel-card .panel-card { --panel-card-pad: 0px; border: 0; background: none; box-shadow: none; }
   [data-part='section'] { display: grid; gap: var(--panel-gap); align-content: start; min-width: 0; }
-  :is([data-part='section'], [data-part='table']) > h2 { margin: 0; font-size: 1rem; font-weight: 600; }
-  [data-part='table'] > h2 { margin-bottom: var(--panel-gap); }
-  [data-part='section'] > [data-part='description'] { margin: 0; color: var(--panel-muted); }
+  :is([data-part='section'] > h2, [data-part='head'] > h2) { margin: 0; font-size: 1rem; font-weight: 600; }
+  /* A table card's heading row: its title, its actions at the right. Without a title they end its toolbar. */
+  [data-part='table'] > [data-part='head'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
+  [data-part='card-actions'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--panel-gap); margin-left: auto; }
+  /* `headings: bar`: the heading is a strip across the card's top, in the accent unless a theme says. */
+  :root[data-headings='bar'] .panel-card > :is([data-part='head'], h2:first-child) {
+    margin: calc(var(--panel-card-pad) * -1) calc(var(--panel-card-pad) * -1) var(--panel-gap);
+    padding: calc(var(--panel-gap) * 0.6) var(--panel-card-pad);
+    padding-inline: max(var(--panel-card-pad), var(--panel-gap));
+    background: var(--panel-heading-bg, var(--panel-accent)); color: var(--panel-heading-text, var(--panel-accent-text));
+    border-radius: calc(var(--panel-radius) + 3px) calc(var(--panel-radius) + 3px) 0 0;
+  }
+  /* Inside another card there is no edge to run to: a band of its own. */
+  :root[data-headings='bar'] .panel-card .panel-card > :is([data-part='head'], h2:first-child) { border-radius: var(--panel-radius); }
+  :root[data-headings='bar'] .panel-card > [data-part='head'] .panel-button {
+    color: inherit; background: transparent; border-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  :is([data-part='section'], [data-part='table']) > [data-part='description'] { margin: 0; color: var(--panel-muted); }
+  [data-part='table'] > [data-part='description'] { margin-bottom: var(--panel-gap); }
   [data-part='grid'] { display: grid; gap: calc(var(--panel-gap) * 2); grid-template-columns: var(--grid-columns, minmax(0, 1fr)); }
   [data-part='table'] { min-width: 0; }
   /* In a narrow grid cell the pager wraps between its controls, not inside them. */
@@ -667,7 +683,7 @@
     .panel-header [data-part='search-trigger'] :is([data-part='label'], kbd), .panel-header [data-part='user'] [data-part='name'] { display: none; }
     .panel-header [data-part='user'] { padding: 3px; }
     [data-part='grid'] { grid-template-columns: minmax(0, 1fr); }
-    .panel-card { padding: var(--panel-gap); }
+    .panel-card { --panel-card-pad: var(--panel-gap); }
   }
 }
 
