@@ -46,15 +46,22 @@ export async function loadPlugins(listUrl: string | string[]): Promise<KabinetPl
 }
 
 async function load(folder: URL): Promise<KabinetPlugin> {
-  const url = new URL('plugin.json', folder)
+  // A folder's query (`dtkt/?v=e8f0b1`) is its version: it goes on `plugin.json` and on each file that has none of
+  // its own, so a new version gets past every cache.
+  const at = (file: string) => {
+    const href = new URL(file, folder)
+    href.search ||= folder.search
+    return href.href
+  }
+  const url = at('plugin.json')
   const manifest: PluginManifest = await fetch(url).then(response => response.json())
-  const styles = (manifest.styles ?? []).map(style => ({ href: new URL(style.file, url).href, integrity: style.integrity }))
-  if (!manifest.module && manifest.messages) return { messages: await messages(manifest.messages, url) }
+  const styles = (manifest.styles ?? []).map(style => ({ href: at(style.file), integrity: style.integrity }))
+  if (!manifest.module && manifest.messages) return { messages: await messages(manifest.messages, at) }
   // No code, so no Vue to match: a theme's files load only once it is chosen (`themes.ts`).
   if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles, defaults: manifest.defaults }] }
   if (!sameVue(manifest.vue ?? '', vue.version)) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
   document.head.append(...styles.map(style => stylesheet(style.href, style.integrity)))
-  const module = new URL(manifest.module.file, url).href
+  const module = at(manifest.module.file)
   if (manifest.module.integrity) addImportMap({ integrity: { [module]: manifest.module.integrity } })
   return (await import(/* @vite-ignore */ module)).default
 }
@@ -69,9 +76,9 @@ export function sameVue(built: string, panel: string): boolean {
 }
 
 /** A language pack's files, each checked against its `integrity` when it has one. */
-async function messages(files: NonNullable<PluginManifest['messages']>, base: URL) {
+async function messages(files: NonNullable<PluginManifest['messages']>, at: (file: string) => string) {
   const entries = await Promise.all(Object.entries(files).map(async ([locale, { file, integrity }]) =>
-    [locale, await fetch(new URL(file, base), { integrity }).then(response => response.json())] as const))
+    [locale, await fetch(at(file), { integrity }).then(response => response.json())] as const))
   return Object.fromEntries(entries)
 }
 
