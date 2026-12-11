@@ -64,7 +64,7 @@
   .panel-header { gap: 6px; }
   .panel-header > strong { margin-right: calc(var(--panel-gap) - 6px); }
   .panel-header [data-part='search-trigger'] {
-    display: inline-flex; align-items: center; gap: 8px; width: min(240px, 30vw); padding: 5px 8px 5px 10px;
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px 5px 10px;
     background: var(--panel-bg); color: var(--panel-muted); font-weight: 400; text-align: left;
   }
   .panel-header [data-part='search-trigger'] [data-part='label'] { flex: 1; }

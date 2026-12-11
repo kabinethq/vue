@@ -5,6 +5,7 @@ import DropdownMenu from './ui/DropdownMenu.vue'
 import MenuItem from './ui/MenuItem.vue'
 import { api, user, type Bootstrap, type MenuEntry, type NotificationsConfig } from './api'
 import { app } from './pageTitle'
+import { pluginOptions } from './runtimePlugins'
 import { leaving, resourcePath, shownRouter } from './router'
 import LeaveDialog from './LeaveDialog.vue'
 import NavItems from './NavItems.vue'
@@ -60,6 +61,7 @@ watch(user, async (now, before) => {
   entries.value = boot.menu
   notifications.value = boot.notifications
   brand.value = boot.brand ?? {}
+  pluginOptions.value = boot.plugins ?? {}
   useTheme(boot.theme)
   useThemeSettings(boot.theme)
   useButtons(boot.buttons)

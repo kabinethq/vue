@@ -3,6 +3,7 @@
 // (one reactivity, one router, one inject()). An import map points each name at a tiny module that re-exports the
 // panel's copy, so this works the same under Vite's dev server and in a build, where those copies are bundled.
 import * as vue from 'vue'
+import { shallowRef } from 'vue'
 import * as api from '@kabinet/api'
 import * as kabinet from './index'
 import type { KabinetPlugin } from './renderer/panel'
@@ -94,4 +95,12 @@ function addImportMap(map: object) {
   script.type = 'importmap'
   script.textContent = JSON.stringify(map)
   document.head.append(script)
+}
+
+/** The server's options for each plugin, by package name (bootstrap `plugins`, protocol 1.13). */
+export const pluginOptions = shallowRef<{ [name: string]: { [option: string]: unknown } }>({})
+
+/** One plugin's options, as `pluginOption('@kabinethq/tabs', 'new')`: what the server set, or undefined. */
+export function pluginOption(name: string, option: string): unknown {
+  return pluginOptions.value[name]?.[option]
 }

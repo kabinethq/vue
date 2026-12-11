@@ -21,7 +21,7 @@ export { askToLeave, Router, show, shownRouter, useRouter, type GoOptions } from
 export { default as Screen } from './Screen.vue'
 export { default as Icon } from './Icon.vue'
 export { registerIcons, type IconData } from './icons'
-export { loadPlugins } from './runtimePlugins'
+export { loadPlugins, pluginOption } from './runtimePlugins'
 export type { PanelTheme } from './themes'
 // The panel's own building blocks, in its look (Reka UI underneath), for custom components and pages.
 export { default as Dialog } from './ui/Dialog.vue'
