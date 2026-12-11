@@ -367,6 +367,12 @@ function resetSettings() {
   if (perPage.value !== ownPerPage) narrow(() => (perPage.value = ownPerPage))
 }
 
+/** The server's widths again; the other settings stay. */
+function resetWidths() {
+  for (const key of Object.keys(widths)) delete widths[key]
+  store.set('widths', undefined)
+}
+
 /** Dragging a header's edge moves the border between it and the next column. Every column's width becomes a
  * share of the table, so the layout holds on another screen and the total stays the same. */
 function resize(key: string, event: PointerEvent) {
@@ -737,6 +743,7 @@ const openId = computed(() => {
             <PanelSelect :id="`${id}-per-page`" :model-value="String(perPage)" :options="perPageOptions"
               @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
           </div>
+          <button v-if="Object.keys(widths).length" type="button" class="panel-button" data-variant="ghost" data-part="reset-widths" @click="resetWidths">{{ t('Reset column widths') }}</button>
           <button type="button" class="panel-button" data-variant="ghost" data-part="reset" @click="resetSettings">{{ t('Reset') }}</button>
         </Popover>
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" data-part="card-actions">

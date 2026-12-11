@@ -495,14 +495,14 @@
   .panel-table-settings label { display: inline-flex; align-items: center; gap: 6px; }
   .panel-table-settings [data-part='density'] span { display: flex; gap: 4px; }
   .panel-table-settings [aria-pressed='true'] { color: var(--panel-accent); }
-  .panel-table-settings [data-part='reset'] { justify-self: end; }
+  .panel-table-settings :is([data-part='reset'], [data-part='reset-widths']) { justify-self: end; }
   :where(.panel-card[data-part='table'] th) { position: relative; }
   [data-part='skeleton'] span {
     display: block; height: 0.8em; border-radius: 4px; background: color-mix(in srgb, var(--panel-muted) 25%, transparent);
     animation: panel-skeleton 0.9s ease-in-out infinite alternate;
   }
   [data-part='copy'] {
-    display: inline-grid; place-items: center; margin-left: 4px; padding: 2px; border: 0; border-radius: 4px; background: none;
+    appearance: none; display: inline-grid; place-items: center; margin-left: 4px; padding: 2px; border: 0; border-radius: 4px; background: none;
     color: var(--panel-muted); cursor: pointer; vertical-align: middle; opacity: 0.5;
   }
   :is(td, dd):hover > [data-part='copy'], [data-part='copy']:focus-visible { opacity: 1; }
