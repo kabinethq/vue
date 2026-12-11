@@ -305,7 +305,7 @@
 
 @layer panel.components {
   .panel-notifications { display: contents; }
-  .panel-notifications [data-part='count'] {
+  .panel-notifications [data-part='count'], .panel-card[data-part='table'] [data-part^='filters-'] [data-part='count'] {
     padding: 0 6px; border-radius: 999px; background: var(--panel-accent); color: var(--panel-accent-text); font-size: 0.8rem;
   }
   /* The list is a popover in <body>: its selectors stand on their own, outside the panel's markup. */
@@ -484,6 +484,7 @@
   .panel-table [data-part='filter-trigger']:focus-visible { outline: 2px solid var(--panel-accent); outline-offset: 1px; }
   .panel-filter-popover { padding: var(--panel-gap); overflow: visible; }
   .panel-filters-menu { display: grid; gap: var(--panel-gap); min-width: 240px; }
+  .panel-filters-menu [data-part='clear'] { justify-self: end; }
 
   .panel-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: var(--panel-gap); }
   .panel-chips [data-part='chip'] {
@@ -636,6 +637,17 @@
     --panel-surface: var(--panel-surface-raised);
   }
   [data-part='table'] tbody { transition: opacity 0.15s; }
+  [data-part='table'][data-density='compact'] .panel-table :is(td, tbody th) { padding-block: 4px; }
+  /* A sticky header needs the table to scroll on its own: a scroll box that clips sideways also takes the vertical. */
+  [data-part='table'][data-sticky-header] [data-part='scroll'] { max-height: min(75vh, 48rem); overflow-y: auto; }
+  [data-part='table'][data-sticky-header] thead th { position: sticky; top: 0; z-index: 2; }
+  .panel-table[data-sticky-column] :is(th, td):first-child,
+  .panel-table[data-sticky-column]:is([data-lead='1'], [data-lead='2']) :is(th, td):nth-child(2),
+  .panel-table[data-sticky-column][data-lead='2'] :is(th, td):nth-child(3) { position: sticky; z-index: 1; left: 0; }
+  .panel-table[data-sticky-column] td:is(:first-child, :nth-child(2), :nth-child(3)) { background: var(--panel-surface); }
+  .panel-table[data-sticky-column] :is(th, td):nth-child(2) { left: var(--sticky-2, 0); }
+  .panel-table[data-sticky-column] :is(th, td):nth-child(3) { left: var(--sticky-3, 0); }
+  [data-part='table'][data-sticky-header] .panel-table[data-sticky-column] thead th:is(:first-child, :nth-child(2), :nth-child(3)) { z-index: 3; }
   [data-part='table'][data-state='loading'] tbody { opacity: 0.5; }
   [data-part='table'][data-state='loading']::before {
     content: ''; position: absolute; inset: 0 0 auto; height: 2px; border-radius: var(--panel-radius) var(--panel-radius) 0 0;

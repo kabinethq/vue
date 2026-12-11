@@ -119,7 +119,9 @@ const inUrl = router.route.value.resource === props.schema.resource && !router.r
 const fromUrl = inUrl ? router.listQuery() : new URLSearchParams()
 
 const page = ref(Number(fromUrl.get('page')) || 1)
-const perPage = ref(Number(fromUrl.get('per_page')) || table.per_page)
+/** The block's page size over its table's. */
+const ownPerPage = props.block.per_page ?? table.per_page
+const perPage = ref(Number(fromUrl.get('per_page')) || ownPerPage)
 const sort = ref(fromUrl.get('sort') ?? '') // `price`, `-price` or none
 const search = ref(fromUrl.get('search') ?? '')
 /** Filter values keyed by their query parameter, e.g. `filter[price][min]`. Blank means unset. */
@@ -166,7 +168,7 @@ if (inUrl) {
   watch(query, () => {
     const list = new URLSearchParams()
     if (page.value > 1) list.set('page', String(page.value))
-    if (perPage.value !== table.per_page) list.set('per_page', String(perPage.value))
+    if (perPage.value !== ownPerPage) list.set('per_page', String(perPage.value))
     if (sort.value) list.set('sort', sort.value)
     if (search.value) list.set('search', search.value)
     for (const [param, value] of Object.entries(filters)) if (value !== '' || startsSet(param)) list.set(param, value)
@@ -571,7 +573,11 @@ const filtersOpen = ref(false)
 const chips = computed(() => shownFilters.filter(isActive).map((filter) => ({ filter, text: `${label(filter)}: ${describe(filter)}` })))
 /** Some chip can be removed: a required filter's can't. */
 const clearable = computed(() => chips.value.some((chip) => !chip.filter.props?.required))
-const perPageOptions = computed<Option[]>(() => (table.ui.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
+const perPageOptions = computed<Option[]>(() => [...new Set([...(table.ui.per_page_options ?? []), ownPerPage])].sort((a, b) => a - b)
+  .map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
+/** The cells before the first column (Select, #) stay with it when it's sticky: their widths say where it starts. */
+const lead = [bulkActions.length ? '2.5rem' : '', keyShown ? '4rem' : ''].filter(Boolean)
+const leadStyle = { '--sticky-2': lead[0], '--sticky-3': lead.length === 2 ? `calc(${lead[0]} + ${lead[1]})` : undefined }
 const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
 
 /** The row whose form is open, to mark it. */
@@ -582,7 +588,8 @@ const openId = computed(() => {
 </script>
 
 <template>
-  <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined">
+  <div class="panel-card" data-part="table" :data-resource="schema.resource" :data-state="slow ? 'loading' : undefined"
+    :data-density="table.ui.density" :data-sticky-header="table.ui.sticky.header || undefined">
     <!-- The card's actions stand at its heading's right, or end the toolbar when it has none. -->
     <div v-if="heading" data-part="head">
       <h2 data-part="heading">{{ heading }}</h2>
@@ -605,15 +612,16 @@ const openId = computed(() => {
           content-class="panel-filter-popover panel-filters-menu">
           <template #trigger>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
-            {{ t('Filters') }}<template v-if="chips.length"> ({{ chips.length }})</template>
+            <span :class="{ 'panel-sr-only': !table.ui.filters.label }">{{ t('Filters') }}</span><span v-if="table.ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
           </template>
           <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
             :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+          <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" data-part="clear" @click="clearAll">{{ t('Clear all') }}</button>
         </Popover>
         <template v-else-if="toolbarFilters.length">
           <button type="button" class="panel-button" data-variant="ghost" data-part="filters-toggle"
             :aria-expanded="filtersOpen" :aria-controls="`${id}-filters`" @click="filtersOpen = !filtersOpen">
-            {{ t('Filters') }}<template v-if="chips.length"> ({{ chips.length }})</template>
+            <span :class="{ 'panel-sr-only': !table.ui.filters.label }">{{ t('Filters') }}</span><span v-if="table.ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
           </button>
           <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
             <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
@@ -628,13 +636,13 @@ const openId = computed(() => {
           </span></template>
       </div>
 
-      <div v-if="chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
+      <div v-if="table.ui.filters.chips && chips.length" class="panel-chips" role="group" :aria-label="t('Active filters')">
         <span v-for="chip in chips" :key="chip.filter.key" data-part="chip">
           {{ chip.text }}
           <button v-if="!chip.filter.props?.required" type="button" data-part="remove" :aria-label="t('Remove filter {filter}', { filter: chip.text })"
             @click="narrow(() => clear(chip.filter))">×</button>
         </span>
-        <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
+        <button v-if="clearable && !table.ui.filters.menu" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear all') }}</button>
       </div>
 
       <!-- The bar shows once rows are picked: until then its buttons would only stand disabled. -->
@@ -667,7 +675,8 @@ const openId = computed(() => {
       </div>
 
       <div data-part="scroll">
-      <table class="panel-table" :style="{ minWidth }" :aria-busy="slow || undefined">
+      <table class="panel-table" :style="{ minWidth, ...(table.ui.sticky.column ? leadStyle : {}) }" :aria-busy="slow || undefined"
+        :data-sticky-column="table.ui.sticky.column || undefined" :data-lead="lead.length">
         <thead>
           <tr>
             <th v-if="bulkActions.length" style="width: 2.5rem">
