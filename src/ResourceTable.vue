@@ -9,7 +9,7 @@
 // A column with `props.filter` shows that filter in its header (a popover) instead of the toolbar, so
 // the active filters are also listed above the table as chips.
 import { t } from './i18n'
-import { computed, inject, onUnmounted, reactive, ref, shallowRef, useId, watch, watchEffect } from 'vue'
+import { computed, inject, nextTick, onUnmounted, reactive, ref, shallowRef, useId, useTemplateRef, watch, watchEffect } from 'vue'
 import Checkbox from './ui/Checkbox.vue'
 import Popover from './ui/Popover.vue'
 import type { FieldSchema } from './renderer/protocol'
@@ -332,6 +332,29 @@ const actions = (offered ? props.schema.actions.filter((action) => offered.inclu
 const recordActions = actions.filter((action) => action.target === 'record' && (action.display?.on?.includes('table') ?? true))
 const bulkActions = actions.filter((action) => action.target === 'bulk')
 const standaloneActions = actions.filter((action) => action.target === 'standalone')
+
+/** The card's actions keep one row at its right: those that don't fit, from the end, go to its `⋯` menu. */
+const cardActions = useTemplateRef<HTMLElement>('cardActions')
+const fitting = ref(Infinity)
+const cardButtons = computed(() =>
+  standaloneActions.map((action, i) => (i < fitting.value ? action : { ...action, display: { ...action.display, menu: true as const } })))
+async function refit() {
+  const row = cardActions.value
+  if (!row) return
+  fitting.value = Infinity
+  await nextTick()
+  while (row.scrollWidth > row.clientWidth && fitting.value > 0) {
+    fitting.value = Math.min(fitting.value, standaloneActions.length) - 1
+    await nextTick()
+  }
+}
+const resized = new ResizeObserver(() => void refit())
+// Its room is the parent's: the row's own width follows the buttons it holds.
+watch(cardActions, (row, old) => {
+  if (old?.parentElement) resized.unobserve(old.parentElement)
+  if (row?.parentElement) resized.observe(row.parentElement)
+})
+onUnmounted(() => resized.disconnect())
 
 /** `table-layout: fixed` takes a column's `width` as given; the rest share what is left. Below the sum of the
  * fixed widths and a floor for each of the others, the table scrolls inside its block instead of squeezing. */
@@ -696,8 +719,8 @@ const openId = computed(() => {
     <!-- The card's actions stand at its heading's right, or end the toolbar when it has none. -->
     <div v-if="heading" data-part="head">
       <h2 data-part="heading">{{ heading }}</h2>
-      <span v-if="standaloneActions.length || creates" data-part="card-actions">
-        <ActionButtons :actions="standaloneActions" @run="runStandalone" />
+      <span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
+        <ActionButtons :actions="cardButtons" @run="runStandalone" />
         <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
           <ButtonLabel icon="plus" :label="t('New')" />
         </button>
@@ -768,8 +791,8 @@ const openId = computed(() => {
             {{ t('Column widths') }}
           </label>
         </Popover>
-        <template v-if="!heading"><span v-if="standaloneActions.length || creates" data-part="card-actions">
-            <ActionButtons :actions="standaloneActions" @run="runStandalone" />
+        <template v-if="!heading"><span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
+            <ActionButtons :actions="cardButtons" @run="runStandalone" />
             <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
               <ButtonLabel icon="plus" :label="t('New')" />
             </button>
