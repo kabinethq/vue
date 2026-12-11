@@ -40,7 +40,11 @@ const presets = (): [string, string, string][] => {
     [t('Last month'), `${lastMonthEnd.slice(0, 8)}01`, lastMonthEnd],
   ]
 }
-const pick = (start: string, end: string) => {
+/** The presets as one select beside the days: the one they match, or "Any", which clears them. */
+const periods = () => presets().map(([label, start, end]) => ({ value: `${start}/${end}`, label }))
+const period = () => `${from()}/${to()}`
+const pick = (value?: string | null) => {
+  const [start = '', end = ''] = value ? value.split('/') : []
   setFrom(start)
   setTo(end)
 }
@@ -73,9 +77,7 @@ const pick = (start: string, end: string) => {
       @change="setFrom(($event.target as HTMLInputElement).value)" />
     <input data-part="control" type="date" :aria-label="t('{label} to', { label })" :value="to()"
       @change="setTo(($event.target as HTMLInputElement).value)" />
-    <span data-part="presets">
-      <button v-for="[name, start, end] in presets()" :key="name" type="button" class="panel-button" data-variant="ghost"
-        :aria-pressed="from() === start && to() === end" @click="pick(start, end)">{{ name }}</button>
-    </span>
+    <PanelSelect data-part="presets" :model-value="periods().some((p) => p.value === period()) ? period() : null" :options="periods()"
+      :empty="t('Any')" :aria-label="t('{label} period', { label })" @update:model-value="pick" />
   </fieldset>
 </template>

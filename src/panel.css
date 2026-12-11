@@ -269,9 +269,12 @@
   .panel-toolbar [data-part='search'] { width: min(16rem, 100%); }
   .panel-range { border: 0; padding: 0; margin: 0; grid-template-columns: 6em 6em; }
   .panel-range [data-part='label'] { grid-column: 1 / -1; }
-  .panel-range [data-part='presets'] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
-  .panel-range [data-part='presets'] .panel-button { padding: 2px 6px; font-size: 0.8rem; }
-  .panel-range [data-part='presets'] [aria-pressed='true'] { color: var(--panel-accent); }
+  /* Two days and the presets' select on one row; a whole date shows in each. */
+  .panel-range:has([type='date']) { grid-template-columns: 9.5em 9.5em minmax(8em, auto); }
+  @media (max-width: 479.98px) {
+    .panel-range:has([type='date']) { grid-template-columns: 1fr 1fr; }
+    .panel-range:has([type='date']) > :last-child { grid-column: 1 / -1; }
+  }
   /* A long column name stays on one line, cut with an ellipsis; the title shows it whole. */
   .panel-table th [data-part='heading'] { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .panel-table th [data-part='heading'] > * { flex: none; }
