@@ -21,7 +21,7 @@ const items = computed(() => {
   const items: Item[] = []
   const groups = new Map<string, ActionSchema[]>()
   for (const action of props.actions) {
-    const group = props.menu ?? action.group
+    const group = props.menu ?? action.display?.group
     if (!group) {
       items.push({ action })
       continue
@@ -42,7 +42,7 @@ const items = computed(() => {
   <template v-for="item in items" :key="'action' in item ? item.action.name : `group:${item.group}`">
     <button v-if="'action' in item" class="panel-button" :data-variant="item.action.destructive ? 'danger' : 'ghost'"
       :disabled="off(item.action)" :aria-label="named(item.action.label)" @click="emit('run', item.action)">
-      <ButtonLabel :label="item.action.label" :icon="item.action.icon" :show="item.action.button" />
+      <ButtonLabel :label="item.action.label" :icon="item.action.icon" :show="item.action.display?.show" />
     </button>
     <DropdownMenu v-else class="panel-button" data-variant="ghost" :disabled="!more && item.actions.every(off)" :aria-label="named(item.group)">
       <template #trigger>

@@ -2,13 +2,13 @@
 //
 //   /pages/{page}                    a custom page
 //   /resources/{r}                   a resource's index page
-//   /resources/{r}/create            a form as its own page (`form_mode: page`, or "Open as page")
+//   /resources/{r}/create            a form as its own page (`open.form: page`, or "Open as page")
 //   /resources/{r}/{id}/edit
 //   /resources/{r}/{id}              a record's view page (a resource with an infolist)
-//   /resources/{r}/{id}/{page}       a record page of its own (`record_pages`), opened by an action; always a page
+//   /resources/{r}/{id}/{page}       a record page of its own (`pages.record`), opened by an action; always a page
 //   ?form={r}[&record={id}]          a modal / drawer form over whatever page is open
 //   ?view={r}&record={id}            a modal / drawer view page
-//   &as=modal|drawer                 how that dialog shows when not as its resource's `form_mode` / `view_mode`
+//   &as=modal|drawer                 how that dialog shows when not as its resource's `open`
 //   &fill[{key}]={value}             a create form's starting values (a relation manager's parent)
 //   ?select[{block}]={key}           the row selected in a page's master table (master-detail)
 //   ?page&per_page&sort&search&filter[…]   the index table's list state (a resource's own index page only)
@@ -22,8 +22,8 @@ import { computed, inject, markRaw, reactive, shallowReactive, shallowRef, type 
 import type { FormMode, Key, PanelSchema, Values } from './api'
 
 /** A create (`id: null`) or edit form of a resource; `fill` seeds a create form's fields. With `view`,
- * the record's view page instead of its form, or (`page`) one of its `record_pages`. `mode`: how it shows, when
- * not as its resource's `form_mode`. */
+ * the record's view page instead of its form, or (`page`) one of its `pages.record`. `mode`: how it shows, when
+ * not as its resource's `open.form`. */
 export type FormTarget = { resource: string; id: Key | null; fill?: Fill; view?: boolean; page?: string; mode?: FormMode }
 export type Fill = { [key: string]: string }
 export type Route = {
@@ -178,7 +178,7 @@ export class Router {
     return this.go(this.withQuery(query))
   }
 
-  /** `mode`: how it shows, over the resource's `form_mode` (a table's own, or the view's it's edited from). */
+  /** `mode`: how it shows, over the resource's `open.form` (a table's own, or the view's it's edited from). */
   openForm(schema: PanelSchema, id: Key | null, fill?: Fill, mode?: FormMode) {
     return this.open(schema, { resource: schema.resource, id, fill, mode })
   }
@@ -276,7 +276,7 @@ export class Router {
 }
 
 /** How the resource opens its view page (`view`) or its form. */
-const ownMode = (schema: PanelSchema, view?: boolean): FormMode => (view && schema.view_mode) || schema.form_mode
+const ownMode = (schema: PanelSchema, view?: boolean): FormMode => (view && schema.open.view) || schema.open.form
 /** The dialog a resource's view page or form shows in, when opened as one without a mode in the URL. */
 export const dialogMode = (schema: PanelSchema, view?: boolean) => (ownMode(schema, view) === 'drawer' ? 'drawer' : 'modal')
 

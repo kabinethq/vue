@@ -14,7 +14,7 @@ import { usePageTitle } from './pageTitle'
 import Blocks, { type RecordContext } from './Blocks.vue'
 
 /** `view`: the record's view page (an infolist) instead of its form. */
-/** `page`: one of the resource's `record_pages`, a view page of its own. */
+/** `page`: one of the resource's `pages.record`, a view page of its own. */
 const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; mode: FormMode; view?: boolean; page?: string }>()
 
 const record = shallowRef<Record | null>(null)
@@ -53,7 +53,8 @@ const close = () => {
   return router.go(props.page ? formPath({ resource: props.schema.resource, id: props.id, view: true }) : resourcePath(props.schema.resource))
 }
 /** The record page's label: the title says which of the record's pages this is. */
-const pageLabel = computed(() => props.schema.record_pages?.find((page) => page.name === props.page)?.label ?? props.page)
+const recordPage = computed(() => props.schema.pages.record?.find((page) => page.name === props.page))
+const pageLabel = computed(() => recordPage.value?.label ?? props.page)
 
 const context = computed<RecordContext>(() => ({
   schema: props.schema,
@@ -104,7 +105,7 @@ usePageTitle(() => {
 
 const blocks = computed(() => {
   if (props.id === null) return props.schema.pages.create
-  if (props.page) return props.schema.pages[props.page] ?? []
+  if (props.page) return recordPage.value?.layout ?? []
   return props.view ? props.schema.pages.view ?? [] : props.schema.pages.edit
 })
 const ready = computed(() => props.id === null || record.value !== null)

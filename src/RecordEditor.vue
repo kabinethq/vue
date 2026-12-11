@@ -29,8 +29,8 @@ const done = ref(false)
 onScopeDispose(router.holdChanges(() => form.dirty.value && !done.value))
 const canEdit = props.record?.can.update ?? true
 const trashed = props.record?.trashed === true
-/** The record actions that say they show on its edit form (`show_on`). */
-const actions = props.schema.actions.filter((action) => action.target === 'record' && action.show_on?.includes('edit')).map((action) => action.name)
+/** The record actions that say they show on its edit form (`display.on`). */
+const actions = props.schema.actions.filter((action) => action.target === 'record' && action.display?.on?.includes('edit')).map((action) => action.name)
   .filter((name) => !props.placed?.includes(name))
 /** A refused delete or restore: the server's reason. */
 const refused = ref('')

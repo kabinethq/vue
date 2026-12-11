@@ -308,8 +308,8 @@ const offered = props.block.actions
 // Rows without keys take only standalone actions: those run on the list (a report's export).
 const actions = (offered ? props.schema.actions.filter((action) => offered.includes(action.name)) : props.schema.actions)
   .filter((action) => keyed || action.target === 'standalone')
-// A record action shows on the rows unless it says elsewhere (`show_on`).
-const recordActions = actions.filter((action) => action.target === 'record' && (action.show_on?.includes('table') ?? true))
+// A record action shows on the rows unless it says elsewhere (`display.on`).
+const recordActions = actions.filter((action) => action.target === 'record' && (action.display?.on?.includes('table') ?? true))
 const bulkActions = actions.filter((action) => action.target === 'bulk')
 const standaloneActions = actions.filter((action) => action.target === 'standalone')
 
@@ -323,7 +323,7 @@ const widthOf = (column: FieldSchema) => column.props?.width as string | undefin
 function editField(column: FieldSchema, record: Record) {
   const key = column.props?.edit as string | undefined
   const field = key ? props.schema.form.find((field) => field.key === key) : undefined
-  return keyed && field && record.can.update && field.props?.readonly !== true && field.props?.editable === undefined ? field.key : undefined
+  return keyed && field && record.can.update && field.props?.editable === undefined ? field.key : undefined
 }
 /** What plugins add to each cell (`table.cell`). */
 const cellParts = (inject(PluginsKey) ?? []).flatMap((plugin) => plugin.zones?.['table.cell'] ?? [])
@@ -343,21 +343,21 @@ function cellSaved(record: Record, column: FieldSchema) {
 onUnmounted(() => clearTimeout(savedTimer))
 /** The row's buttons (each action or group menu, and a master's Open) would wrap in a shared share: their
  * column gets room for them, guessed per button. */
-/** Rows open by their View / Edit / Delete icons, not a click (`actions_column`, those it lists); their actions share
+/** Rows open by their View / Edit / Delete icons, not a click (`ui.actions.column`, those it lists); their actions share
  * one menu. A master's row still selects. */
-const columnButtons = keyed && !props.block.id ? table.actions_column : undefined
+const columnButtons = keyed && !props.block.id ? table.ui.actions?.column : undefined
 const opensByButtons = columnButtons !== undefined
 const shows = (button: 'view' | 'edit' | 'delete') => columnButtons?.includes(button) ?? false
-/** `actions_menu`: View / Edit / Delete head the row's menu instead of showing as icons. */
-const inMenu = opensByButtons && table.actions_menu === true
+/** `ui.actions.menu`: View / Edit / Delete head the row's menu instead of showing as icons. */
+const inMenu = opensByButtons && table.ui.actions?.menu === true
 /** View when there's a view page, or the form isn't one this table shows (or the user may edit). */
 const viewable = (record: Record) => shows('view') && (props.schema.infolist !== undefined || !record.can.update || !shows('edit'))
 const rowButtons = !keyed ? 0 : opensByButtons ? (inMenu || recordActions.length || linking ? 1 : 0)
-  : new Set(recordActions.map((action) => (action.group ? `group:${action.group}` : action.name))).size + (props.block.id ? 1 : 0) + (linking ? 1 : 0)
+  : new Set(recordActions.map((action) => (action.display?.group ? `group:${action.display.group}` : action.name))).size + (props.block.id ? 1 : 0) + (linking ? 1 : 0)
 /** A row's icons in an actions column: View / Edit / Delete as it may, and the menu when it has one. */
 const basicsOf = (record: Record) =>
   Number(viewable(record)) + Number(shows('edit') && record.can.update) + Number(shows('delete') && record.can.delete)
-/** The row's ⋯ is there only with something in it: its actions, Detach, or (`actions_menu`) View / Edit / Delete. */
+/** The row's ⋯ is there only with something in it: its actions, Detach, or (`ui.actions.menu`) View / Edit / Delete. */
 const hasMenu = (record: Record) => actionsOf(record).length > 0 || !!linking || (inMenu && basicsOf(record) > 0)
 const iconsOf = (record: Record) => (inMenu ? 0 : basicsOf(record)) + Number(hasMenu(record))
 /** The column fits the row with the most icons on this page (room for one while it loads): an icon button is
@@ -376,7 +376,7 @@ const selected = shallowRef(new Set<Key>())
 const allMatching = ref(false)
 // A keyless row has only `values` and `display`; everything that reads its `id`, `can` or `title` waits on `keyed`.
 const rows = computed(() => (result.value?.data ?? []) as Record[])
-const total = computed(() => result.value?.meta.total ?? 0)
+const total = computed(() => result.value?.meta.filtered ?? 0)
 const isSelected = (id: Key) => allMatching.value || selected.value.has(id)
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every((record) => isSelected(record.id)))
 const selectedCount = computed(() => (allMatching.value ? total.value : selected.value.size))
@@ -569,7 +569,7 @@ const filtersOpen = ref(false)
 const chips = computed(() => shownFilters.filter(isActive).map((filter) => ({ filter, text: `${label(filter)}: ${describe(filter)}` })))
 /** Some chip can be removed: a required filter's can't. */
 const clearable = computed(() => chips.value.some((chip) => !chip.filter.props?.required))
-const perPageOptions = computed<Option[]>(() => (table.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
+const perPageOptions = computed<Option[]>(() => (table.ui.per_page_options ?? [10, 25, 50]).map((n) => ({ value: String(n), label: t('{count} / page', { count: n }) })))
 const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
 
 /** The row whose form is open, to mark it. */
@@ -585,11 +585,11 @@ const openId = computed(() => {
     <p v-if="waiting" data-part="hint">Select a row in {{ masterLabel }}</p>
     <template v-else>
       <div class="panel-toolbar">
-        <label v-if="table.searchable" class="panel-field">
+        <label v-if="table.ui.search" class="panel-field">
           <span data-part="label">{{ t('Search') }}</span>
           <input data-part="control" type="search" :value="search" @input="typeSearch(($event.target as HTMLInputElement).value)" />
         </label>
-        <Popover v-if="table.filters_dropdown && toolbarFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
+        <Popover v-if="table.ui.filters.menu && toolbarFilters.length" class="panel-button" data-variant="ghost" data-part="filters-menu"
           content-class="panel-filter-popover panel-filters-menu">
           <template #trigger>
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
@@ -608,7 +608,7 @@ const openId = computed(() => {
               :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
           </div>
         </template>
-        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.form_mode)">
+        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
           <ButtonLabel icon="plus" :label="t('New')" />
         </button>
       </div>
@@ -695,8 +695,8 @@ const openId = computed(() => {
             :data-state="record.trashed === true ? 'trashed' : keyed && (chosen === record.id || isSelected(record.id) || openId === record.id) ? 'selected' : undefined"
             :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed && !opensByButtons ? 0 : undefined"
             :data-opens="keyed && !opensByButtons ? 'click' : undefined"
-            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.view_mode ?? block.form_mode))"
-            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.view_mode ?? block.form_mode))">
+            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.open?.view ?? block.open?.form))"
+            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.open?.view ?? block.open?.form))">
             <!-- `.stop`: picking or running an action isn't opening the row. -->
             <td v-if="bulkActions.length" @click.stop>
               <Checkbox :aria-label="t('Select {record}', { record: nameOf(record) })" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
@@ -730,12 +730,12 @@ const openId = computed(() => {
             <!-- `_can` only hides what would fail; the server checks again. -->
             <td v-if="actionsWidth" data-part="row-actions" :data-icons="opensByButtons || undefined" @click.stop>
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
-                @click="router.openRecord(schema, record.id, block.view_mode ?? block.form_mode)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
+                @click="router.openRecord(schema, record.id, block.open?.view ?? block.open?.form)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
               <template v-if="opensByButtons && !inMenu">
                 <button v-if="viewable(record)" class="panel-button" data-variant="ghost"
-                  @click="router.openRecord(schema, record.id, block.view_mode ?? block.form_mode)"><ButtonLabel icon="eye" :label="t('View {record}', { record: nameOf(record) })" show="icon" /></button>
+                  @click="router.openRecord(schema, record.id, block.open?.view ?? block.open?.form)"><ButtonLabel icon="eye" :label="t('View {record}', { record: nameOf(record) })" show="icon" /></button>
                 <button v-if="shows('edit') && record.can.update" class="panel-button" data-variant="ghost"
-                  @click="router.openForm(schema, record.id, undefined, block.form_mode)"><ButtonLabel icon="pencil" :label="t('Edit {record}', { record: nameOf(record) })" show="icon" /></button>
+                  @click="router.openForm(schema, record.id, undefined, block.open?.form)"><ButtonLabel icon="pencil" :label="t('Edit {record}', { record: nameOf(record) })" show="icon" /></button>
                 <ConfirmButton v-if="shows('delete') && record.can.delete" icon="trash-2" show="icon" :label="t('Delete {record}', { record: nameOf(record) })"
                   :question="t('Delete {record}?', { record: nameOf(record) })" @confirm="remove(record)" />
               </template>
@@ -744,8 +744,8 @@ const openId = computed(() => {
                 @run="(action: ActionSchema) => runOnRecord(action, record)">
                 <template #first>
                   <template v-if="inMenu">
-                    <MenuItem v-if="viewable(record)" @select="router.openRecord(schema, record.id, block.view_mode ?? block.form_mode)"><Icon name="eye" /> {{ t('View') }}</MenuItem>
-                    <MenuItem v-if="shows('edit') && record.can.update" @select="router.openForm(schema, record.id, undefined, block.form_mode)"><Icon name="pencil" /> {{ t('Edit') }}</MenuItem>
+                    <MenuItem v-if="viewable(record)" @select="router.openRecord(schema, record.id, block.open?.view ?? block.open?.form)"><Icon name="eye" /> {{ t('View') }}</MenuItem>
+                    <MenuItem v-if="shows('edit') && record.can.update" @select="router.openForm(schema, record.id, undefined, block.open?.form)"><Icon name="pencil" /> {{ t('Edit') }}</MenuItem>
                     <MenuItem v-if="shows('delete') && record.can.delete" danger @select="deleting = record; confirmingDelete = true"><Icon name="trash-2" /> {{ t('Delete') }}</MenuItem>
                     <DropdownMenuSeparator v-if="actionsOf(record).length || linking" />
                   </template>
@@ -785,12 +785,12 @@ const openId = computed(() => {
       <p v-if="result" class="panel-actions panel-pager">
         <template v-if="paged">
           <button class="panel-button" data-variant="ghost" :disabled="result.meta.page <= 1" @click="page--">{{ t('‹ Prev') }}</button>
-          <span>{{ t('Page {page} of {pages}', { page: result.meta.page, pages: result.meta.last_page }) }} · {{ t('{count} rows', { count: result.meta.total }) }}</span>
+          <span>{{ t('Page {page} of {pages}', { page: result.meta.page, pages: result.meta.last_page }) }} · {{ t('{count} rows', { count: result.meta.filtered }) }}</span>
           <button class="panel-button" data-variant="ghost" :disabled="result.meta.page >= result.meta.last_page" @click="page++">{{ t('Next ›') }}</button>
           <PanelSelect :aria-label="t('Rows per page')" :model-value="String(perPage)" :options="perPageOptions"
             @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
         </template>
-        <span v-else>{{ t('{count} rows', { count: result.meta.total }) }}</span>
+        <span v-else>{{ t('{count} rows', { count: result.meta.filtered }) }}</span>
       </p>
       <p v-if="linking" class="panel-actions" data-part="attach">
         <RelationshipSelect v-model="toAttach" :options-url="api.relationOptionsUrl(linking.resource, linking.record, linking.name)"

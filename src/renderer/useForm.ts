@@ -25,8 +25,7 @@ export function useForm(fields: FieldSchema[], initial: Record<string, unknown> 
     const expr = field.props?.visible_when as Expr | undefined
     return !expr || !!evaluate(expr, values)
   }
-  // `readonly` is what a 1.0–1.1 server says for `editable: false`.
-  const readonly = (field: FieldSchema) => field.props?.editable === false || field.props?.readonly === true
+  const readonly = (field: FieldSchema) => field.props?.editable === false
     || states[field.key]?.readonly === true || (editing && field.props?.editable === 'create')
   const required = (field: FieldSchema) => field.props?.required === true || states[field.key]?.required === true
   const parents = (field: FieldSchema) => (field.props?.depends_on as string[] | undefined) ?? []
