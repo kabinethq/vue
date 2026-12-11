@@ -864,25 +864,27 @@ const openId = computed(() => {
             <th v-if="keyShown" :style="{ width: keyWidth }">#<span data-part="resize" aria-hidden="true" @pointerdown.stop.prevent="resizeKey" @click.stop></span></th>
             <th v-for="column in columns" :key="column.key" :style="{ width: widthOf(column) }" :aria-sort="ariaSort(column.key)"
               :data-sortable="column.props?.sortable ? '' : undefined" :data-kind="column.component">
-              <button v-if="column.props?.sortable" type="button" data-part="sort" @click="toggleSort(column)">
-                {{ label(column) }}
-                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" data-part="sort-icon">
-                  <path v-if="ariaSort(column.key) !== 'descending'" d="M5 7l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" />
-                  <path v-if="ariaSort(column.key) !== 'ascending'" d="M5 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" />
-                </svg>
-              </button>
-              <template v-else>{{ label(column) }}</template>
-              <!-- `.stop`: opening the filter isn't sorting by the column. -->
-              <span v-if="inline.has(column.key)" data-part="column-filter" @click.stop>
-                <Popover data-part="filter-trigger" :aria-label="t(isActive(inline.get(column.key)!) ? 'Filter by {column} (active)' : 'Filter by {column}', { column: label(inline.get(column.key)!) })"
-                  :data-active="isActive(inline.get(column.key)!) || undefined" content-class="panel-filter-popover">
-                  <template #trigger>
-                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
-                  </template>
-                  <FilterControl :filter="inline.get(column.key)!" :options="options(inline.get(column.key)!)" :values="filters"
-                    :id="`${id}-${inline.get(column.key)!.key}`"
-                    @set="(param: string, value: string) => setFilter(inline.get(column.key)!, param, value)" />
-                </Popover>
+              <span data-part="heading">
+                <button v-if="column.props?.sortable" type="button" data-part="sort" @click="toggleSort(column)">
+                  <span data-part="label" :title="label(column)">{{ label(column) }}</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" data-part="sort-icon">
+                    <path v-if="ariaSort(column.key) !== 'descending'" d="M5 7l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                    <path v-if="ariaSort(column.key) !== 'ascending'" d="M5 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  </svg>
+                </button>
+                <span v-else data-part="label" :title="label(column)">{{ label(column) }}</span>
+                <!-- `.stop`: opening the filter isn't sorting by the column. -->
+                <span v-if="inline.has(column.key)" data-part="column-filter" @click.stop>
+                  <Popover data-part="filter-trigger" :aria-label="t(isActive(inline.get(column.key)!) ? 'Filter by {column} (active)' : 'Filter by {column}', { column: label(inline.get(column.key)!) })"
+                    :data-active="isActive(inline.get(column.key)!) || undefined" content-class="panel-filter-popover">
+                    <template #trigger>
+                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
+                    </template>
+                    <FilterControl :filter="inline.get(column.key)!" :options="options(inline.get(column.key)!)" :values="filters"
+                      :id="`${id}-${inline.get(column.key)!.key}`"
+                      @set="(param: string, value: string) => setFilter(inline.get(column.key)!, param, value)" />
+                  </Popover>
+                </span>
               </span>
               <span data-part="resize" aria-hidden="true" @pointerdown.stop.prevent="resize(column.key, $event)" @click.stop></span>
             </th>

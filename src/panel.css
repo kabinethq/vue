@@ -272,6 +272,11 @@
   .panel-range [data-part='presets'] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
   .panel-range [data-part='presets'] .panel-button { padding: 2px 6px; font-size: 0.8rem; }
   .panel-range [data-part='presets'] [aria-pressed='true'] { color: var(--panel-accent); }
+  /* A long column name stays on one line, cut with an ellipsis; the title shows it whole. */
+  .panel-table th [data-part='heading'] { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .panel-table th [data-part='heading'] > * { flex: none; }
+  .panel-table th [data-part='heading'] > :is([data-part='sort'], [data-part='label']) { flex: 0 1 auto; min-width: 0; }
+  .panel-table th [data-part='label'] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .panel-table th [data-part='sort'] {
     display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit;
     font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;
@@ -284,6 +289,7 @@
   .panel-table tbody tr[data-part='empty']:hover td { background: none; }
   .panel-table tr[data-part='empty'] td { padding: 32px 10px; text-align: center; color: var(--panel-muted); cursor: default; }
   .panel-table [data-kind='NumberColumn'] { text-align: right; font-variant-numeric: tabular-nums; }
+  .panel-table th[data-kind='NumberColumn'] [data-part='heading'] { justify-content: flex-end; }
   .panel-table tfoot td { color: var(--panel-muted); font-size: 0.85rem; border-bottom: 0; }
   .panel-table tbody tr[data-opens] { cursor: pointer; }
   .panel-pager { align-items: center; }
