@@ -39,7 +39,8 @@
     "@tiptap/extension-table": "3.35.0",
     "@tiptap/pm": "3.35.0",
     "@tiptap/starter-kit": "3.35.0",
-    "reka-ui": "3.0.0-alpha.1"
+    "reka-ui": "3.0.0-alpha.1",
+    "temporal-polyfill-lite": "1.0.3"
   },
   "devDependencies": {
     "@kabinet/realtime-centrifugo": "workspace:*",

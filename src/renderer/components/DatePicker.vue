@@ -1,18 +1,17 @@
 <script setup vapor lang="ts">
-// A day (`YYYY-MM-DD`): the native date input speaks the protocol's format, with no time zone to shift it.
+// A day (`YYYY-MM-DD`): the protocol's format as is, with no time zone to shift it.
 import { useId } from 'vue'
+import DayPicker from '../../ui/DayPicker.vue'
 const model = defineModel<string | null>()
 defineProps<{ label?: string; readonly?: boolean; error?: string; helper_text?: string }>()
-const helper = useId()
+const id = useId()
 </script>
 
 <template>
-  <label class="panel-field" :data-state="error ? 'invalid' : undefined">
-    <span data-part="label">{{ label }}</span>
-    <input data-part="control" type="date" :value="model ?? ''" :readonly="readonly"
-      :aria-describedby="helper_text ? helper : undefined" :aria-invalid="error ? true : undefined"
-      @input="model = ($event.target as HTMLInputElement).value || null" />
-    <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
+  <div class="panel-field" :data-state="error ? 'invalid' : undefined">
+    <label data-part="label" :for="id">{{ label }}</label>
+    <DayPicker v-model="model" :id="id" :readonly="readonly" :invalid="!!error" :describedby="helper_text ? `${id}-help` : undefined" />
+    <small v-if="helper_text" :id="`${id}-help`" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
-  </label>
+  </div>
 </template>

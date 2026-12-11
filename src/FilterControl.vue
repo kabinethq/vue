@@ -5,6 +5,7 @@ import { t } from './i18n'
 import type { FieldSchema } from './renderer/protocol'
 import type { Option } from './api'
 import PanelSelect from './PanelSelect.vue'
+import RangePicker from './ui/RangePicker.vue'
 import { addDays, dayOf, fromLocalInput } from './display'
 
 const props = defineProps<{ filter: FieldSchema; options: Option[]; values: { [param: string]: string }; id: string }>()
@@ -40,11 +41,7 @@ const presets = (): [string, string, string][] => {
     [t('Last month'), `${lastMonthEnd.slice(0, 8)}01`, lastMonthEnd],
   ]
 }
-/** The presets as one select beside the days: the one they match, or "Any", which clears them. */
-const periods = () => presets().map(([label, start, end]) => ({ value: `${start}/${end}`, label }))
-const period = () => `${from()}/${to()}`
-const pick = (value?: string | null) => {
-  const [start = '', end = ''] = value ? value.split('/') : []
+const change = (start: string, end: string) => {
   setFrom(start)
   setTo(end)
 }
@@ -71,13 +68,8 @@ const pick = (value?: string | null) => {
     <input data-part="control" type="number" :step="filter.props?.decimal ? 'any' : 1" :placeholder="t('max')" :aria-label="t('{label} max', { label })" :value="values[`${param}[max]`] ?? ''"
       @change="emit('set', `${param}[max]`, ($event.target as HTMLInputElement).value)" />
   </fieldset>
-  <fieldset v-else-if="filter.component === 'DateRangeFilter'" class="panel-field panel-range">
-    <span data-part="label">{{ label }}</span>
-    <input data-part="control" type="date" :aria-label="t('{label} from', { label })" :value="from()"
-      @change="setFrom(($event.target as HTMLInputElement).value)" />
-    <input data-part="control" type="date" :aria-label="t('{label} to', { label })" :value="to()"
-      @change="setTo(($event.target as HTMLInputElement).value)" />
-    <PanelSelect data-part="presets" :model-value="periods().some((p) => p.value === period()) ? period() : null" :options="periods()"
-      :empty="t('Any')" :aria-label="t('{label} period', { label })" @update:model-value="pick" />
-  </fieldset>
+  <div v-else-if="filter.component === 'DateRangeFilter'" class="panel-field">
+    <label data-part="label" :for="id">{{ label }}</label>
+    <RangePicker :id="id" :label="label" :from="from()" :to="to()" :presets="presets()" @change="change" />
+  </div>
 </template>

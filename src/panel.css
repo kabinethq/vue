@@ -269,12 +269,6 @@
   .panel-toolbar [data-part='search'] { width: min(16rem, 100%); }
   .panel-range { border: 0; padding: 0; margin: 0; grid-template-columns: 6em 6em; }
   .panel-range [data-part='label'] { grid-column: 1 / -1; }
-  /* Two days and the presets' select on one row; a whole date shows in each. */
-  .panel-range:has([type='date']) { grid-template-columns: 9.5em 9.5em minmax(8em, auto); }
-  @media (max-width: 479.98px) {
-    .panel-range:has([type='date']) { grid-template-columns: 1fr 1fr; }
-    .panel-range:has([type='date']) > :last-child { grid-column: 1 / -1; }
-  }
   /* A long column name stays on one line, cut with an ellipsis; the title shows it whole. */
   .panel-table th [data-part='heading'] { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .panel-table th [data-part='heading'] > * { flex: none; }
@@ -362,6 +356,47 @@
     z-index: 30; min-width: var(--reka-select-trigger-width, var(--reka-combobox-trigger-width, auto)); max-height: 50vh; overflow: auto;
     padding: 4px; background: var(--panel-surface-raised); color: var(--panel-text); font-family: var(--panel-font);
     border: 1px solid var(--panel-border); border-radius: var(--panel-radius); box-shadow: var(--panel-shadow-lg);
+  }
+  /* A date typed by segments, with a button that opens its calendar. */
+  .panel-date { display: flex; align-items: center; gap: 1px; cursor: text; }
+  .panel-date:focus-within { border-color: var(--panel-accent); box-shadow: var(--panel-ring); }
+  .panel-date [data-part='segment'] { padding: 0 1px; border-radius: 3px; outline: none; font-variant-numeric: tabular-nums; }
+  .panel-date [data-part='segment']:focus { background: color-mix(in srgb, var(--panel-accent) 22%, transparent); }
+  .panel-date [data-part='segment'][data-placeholder] { color: var(--panel-muted); }
+  .panel-date [data-part='literal'] { color: var(--panel-muted); padding: 0 2px; }
+  .panel-date [data-part='open'] {
+    margin-left: auto; display: inline-grid; place-items: center; padding: 2px 0 2px 8px;
+    border: 0; background: none; color: var(--panel-muted); cursor: pointer;
+  }
+  .panel-date [data-part='open']:hover { color: var(--panel-text); }
+  .panel-popup.panel-calendar { max-height: none; max-width: calc(100vw - 16px); box-sizing: border-box; padding: var(--panel-gap); display: flex; gap: var(--panel-gap); }
+  .panel-calendar [data-part='presets'] { display: grid; align-content: start; gap: 2px; padding-right: var(--panel-gap); border-right: 1px solid var(--panel-border); }
+  .panel-calendar [data-part='presets'] .panel-button { justify-content: flex-start; border-color: transparent; background: none; }
+  .panel-calendar [data-part='presets'] .panel-button:hover:not(:disabled) { background: color-mix(in srgb, var(--panel-accent) 12%, transparent); }
+  .panel-calendar [data-part='presets'] [aria-pressed='true'] { color: var(--panel-accent); }
+  .panel-calendar [data-part='header'] { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .panel-calendar [data-part='heading'] { font-weight: 600; }
+  .panel-calendar [data-part='months'] { display: flex; gap: calc(var(--panel-gap) * 2); }
+  .panel-calendar table { border-collapse: collapse; }
+  .panel-calendar th { font-size: 0.8em; font-weight: 500; color: var(--panel-muted); padding-bottom: 4px; }
+  .panel-calendar td { padding: 1px 0; }
+  .panel-calendar [data-part='day'] {
+    display: grid; place-items: center; width: 2.1em; height: 2.1em; border-radius: calc(var(--panel-radius) - 2px);
+    cursor: pointer; outline: none; font-variant-numeric: tabular-nums;
+  }
+  .panel-calendar [data-part='day']:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--panel-accent) 16%, transparent); }
+  .panel-calendar [data-part='day'][data-today] { box-shadow: inset 0 0 0 1px var(--panel-border); }
+  .panel-calendar [data-part='day'][data-outside-view] { color: var(--panel-muted); opacity: 0.5; }
+  .panel-calendar [data-part='day']:is([data-disabled], [data-unavailable]) { opacity: 0.35; cursor: default; }
+  .panel-calendar [data-part='day']:is([data-highlighted], [data-selected]) { background: color-mix(in srgb, var(--panel-accent) 18%, transparent); border-radius: 0; }
+  /* A range's ends, or a single picker's day, solid; the days between tinted. */
+  .panel-calendar [data-part='day']:is([data-selection-start], [data-selection-end]),
+  .panel-calendar[data-single] [data-part='day'][data-selected] {
+    background: var(--panel-accent); color: var(--panel-accent-text); border-radius: calc(var(--panel-radius) - 2px);
+  }
+  @media (max-width: 599.98px) {
+    .panel-popup.panel-calendar { flex-direction: column; }
+    .panel-calendar [data-part='presets'] { display: flex; flex-wrap: wrap; border: 0; padding: 0; }
   }
   .panel-popup [data-part='option'] {
     display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: calc(var(--panel-radius) - 2px);
