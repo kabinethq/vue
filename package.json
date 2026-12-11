@@ -26,7 +26,7 @@
   ],
   "scripts": {
     "build": "vue-tsc --noEmit",
-    "build:dist": "vite build && KABINET_PLUGIN_DIR=$PWD/dist/plugins/uk pnpm --filter @kabinet/locale-uk build && KABINET_PLUGIN_DIR=$PWD/dist/plugins/ledger pnpm --filter @kabinet/theme-ledger build",
+    "build:dist": "vite build",
     "prepack": "pnpm build:dist"
   },
   "peerDependencies": {
@@ -42,10 +42,8 @@
     "reka-ui": "3.0.0-alpha.1"
   },
   "devDependencies": {
-    "@kabinet/locale-uk": "workspace:*",
     "@kabinet/realtime-centrifugo": "workspace:*",
     "@kabinet/realtime-pusher": "workspace:*",
-    "@kabinet/theme-ledger": "workspace:*",
     "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",
     "vite": "8.4.1",
