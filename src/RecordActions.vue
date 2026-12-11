@@ -3,14 +3,16 @@
 // user may run; the open form reloads by itself afterwards (`revisions`).
 import { t } from './i18n'
 import { api, type ActionSchema, type PanelSchema, type Record } from './api'
-import { computed, inject } from 'vue'
-import { allowedActions, RecordNoticeKey, useActions } from './useActions'
+import { computed, inject, useTemplateRef } from 'vue'
+import { allowedActions, RecordNoticeKey, useActions, useFitting } from './useActions'
 import ActionButtons from './ActionButtons.vue'
 import ActionDialog from './ActionDialog.vue'
 
 const props = defineProps<{ schema: PanelSchema; record: Record; names: string[] }>()
 const named = props.schema.actions.filter((action) => action.target === 'record' && props.names.includes(action.name))
 const actions = computed(() => allowedActions(props.record, named))
+// In a card's heading row the CSS keeps them on one line; there the overflow goes to `⋯`.
+const buttons = useFitting(useTemplateRef<HTMLElement>('row'), () => actions.value)
 const { pending, notice, start, settle, reload } = useActions(inject(RecordNoticeKey, undefined))
 
 function run(action: ActionSchema) {
@@ -22,8 +24,8 @@ function run(action: ActionSchema) {
 </script>
 
 <template>
-  <p v-if="actions.length" class="panel-actions" data-part="record-actions">
-    <ActionButtons :actions="actions" @run="run" />
+  <p v-if="actions.length" ref="row" class="panel-actions" data-part="record-actions">
+    <ActionButtons :actions="buttons" @run="run" />
   </p>
   <p v-if="notice" class="panel-notice" role="status" :data-state="notice.warning ? 'warning' : undefined">
     {{ notice.text }}

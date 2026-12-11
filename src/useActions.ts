@@ -1,4 +1,4 @@
-import { inject, shallowRef, type InjectionKey, type ShallowRef } from 'vue'
+import { computed, inject, nextTick, onUnmounted, ref, shallowRef, watch, type InjectionKey, type Ref, type ShallowRef } from 'vue'
 import { t } from './i18n'
 import { api, Stale, type ActionSchema, type Effect, type Invalid, type Key, type Record, type Values } from './api'
 import { usePanelEvents } from './events'
@@ -102,4 +102,29 @@ function closeRecord(router: Router, resource: string, id: Key) {
   else if (form?.resource === resource && form.id === id) router.go(resourcePath(resource))
   else return false
   return true
+}
+
+/** A row of actions that keeps one line: those that don't fit, from the end, go to its `⋯` menu. The row's CSS
+ * clips (`overflow: clip`), so it can be measured; its room is the parent's, as the row follows its buttons. */
+export function useFitting(row: Ref<HTMLElement | null>, actions: () => ActionSchema[]) {
+  const fitting = ref(Infinity)
+  const fitted = computed(() =>
+    actions().map((action, i) => (i < fitting.value ? action : { ...action, display: { ...action.display, menu: true as const } })))
+  async function refit() {
+    const el = row.value
+    if (!el) return
+    fitting.value = Infinity
+    await nextTick()
+    while (el.scrollWidth > el.clientWidth && fitting.value > 0) {
+      fitting.value = Math.min(fitting.value, actions().length) - 1
+      await nextTick()
+    }
+  }
+  const resized = new ResizeObserver(() => void refit())
+  watch(row, (el, old) => {
+    if (old?.parentElement) resized.unobserve(old.parentElement)
+    if (el?.parentElement) resized.observe(el.parentElement)
+  })
+  onUnmounted(() => resized.disconnect())
+  return fitted
 }

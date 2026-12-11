@@ -24,7 +24,7 @@ import CustomCell from './CustomCell.vue'
 import CellEdit from './CellEdit.vue'
 import { useRouter } from './router'
 import { PluginsKey } from './renderer/panel'
-import { allowedActions, flash, useActions } from './useActions'
+import { allowedActions, flash, useActions, useFitting } from './useActions'
 import ActionButtons from './ActionButtons.vue'
 import ButtonLabel from './ui/ButtonLabel.vue'
 import ConfirmButton from './ui/ConfirmButton.vue'
@@ -333,28 +333,8 @@ const recordActions = actions.filter((action) => action.target === 'record' && (
 const bulkActions = actions.filter((action) => action.target === 'bulk')
 const standaloneActions = actions.filter((action) => action.target === 'standalone')
 
-/** The card's actions keep one row at its right: those that don't fit, from the end, go to its `⋯` menu. */
-const cardActions = useTemplateRef<HTMLElement>('cardActions')
-const fitting = ref(Infinity)
-const cardButtons = computed(() =>
-  standaloneActions.map((action, i) => (i < fitting.value ? action : { ...action, display: { ...action.display, menu: true as const } })))
-async function refit() {
-  const row = cardActions.value
-  if (!row) return
-  fitting.value = Infinity
-  await nextTick()
-  while (row.scrollWidth > row.clientWidth && fitting.value > 0) {
-    fitting.value = Math.min(fitting.value, standaloneActions.length) - 1
-    await nextTick()
-  }
-}
-const resized = new ResizeObserver(() => void refit())
-// Its room is the parent's: the row's own width follows the buttons it holds.
-watch(cardActions, (row, old) => {
-  if (old?.parentElement) resized.unobserve(old.parentElement)
-  if (row?.parentElement) resized.observe(row.parentElement)
-})
-onUnmounted(() => resized.disconnect())
+/** The card's actions keep one row at its right; what doesn't fit goes to its `⋯` menu. */
+const cardButtons = useFitting(useTemplateRef<HTMLElement>('cardActions'), () => standaloneActions)
 
 /** `table-layout: fixed` takes a column's `width` as given; the rest share what is left. Below the sum of the
  * fixed widths and a floor for each of the others, the table scrolls inside its block instead of squeezing. */

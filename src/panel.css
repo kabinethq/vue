@@ -433,16 +433,16 @@
   :is([data-part='section'] > h2, [data-part='head'] > h2) { margin: 0; font-size: 1rem; font-weight: 600; }
   /* A table card's heading row: its title, its actions at the right. Without a title they end its toolbar. */
   [data-part='table'] > [data-part='head'] { display: flex; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
-  /* A record card's heading row: title left, actions right, wrapping under it when narrow. */
-  :is([data-part='view'], [data-part='form']) > [data-part='head'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
-  [data-part='head'] > [data-part='record-actions'] { margin: 0 0 0 auto; }
-  /* One row at the right; what doesn't fit goes to its `⋯` menu (ResourceTable measures). The clip margin keeps
+  /* A record card's heading row: title left, actions right. */
+  :is([data-part='view'], [data-part='form']) > [data-part='head'] { display: flex; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
+  /* One row at the right; what doesn't fit goes to its `⋯` menu (`useFitting` measures). The clip margin keeps
      focus rings. */
-  [data-part='card-actions'] {
+  :is([data-part='card-actions'], [data-part='head'] > [data-part='record-actions']) {
+    flex-wrap: nowrap; margin-block: 0;
     display: flex; align-items: center; gap: var(--panel-gap); margin-left: auto;
     flex: 0 1 auto; min-width: 0; overflow: clip; overflow-clip-margin: 4px;
   }
-  [data-part='card-actions'] > * { flex: none; white-space: nowrap; }
+  :is([data-part='card-actions'], [data-part='head'] > [data-part='record-actions']) > * { flex: none; white-space: nowrap; }
   /* `headings: bar`: the heading is a strip across the card's top, in the accent unless a theme says. */
   :root[data-headings='bar'] .panel-card > :is([data-part='head'], h2:first-child) {
     margin: calc(var(--panel-card-pad) * -1) calc(var(--panel-card-pad) * -1) var(--panel-gap);
