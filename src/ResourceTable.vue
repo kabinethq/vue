@@ -33,6 +33,7 @@ import MenuItem from './ui/MenuItem.vue'
 import Icon from './Icon.vue'
 import ActionDialog from './ActionDialog.vue'
 import FilterControl from './FilterControl.vue'
+import CopyButton from './CopyButton.vue'
 import { tableStore } from './tableStore'
 import PanelSelect from './PanelSelect.vue'
 import RelationshipSelect from './RelationshipSelect.vue'
@@ -652,6 +653,13 @@ const lead = [bulkActions.length ? '2.5rem' : '', keyShown ? '4rem' : ''].filter
 const leadStyle = { '--sticky-2': lead[0], '--sticky-3': lead.length === 2 ? `calc(${lead[0]} + ${lead[1]})` : undefined }
 const label = (field: FieldSchema) => String(field.props?.label ?? field.key)
 
+/** `34 rows`, or narrowed `34 of 340 rows`. The server counts every record without the filters the table sends,
+ * so a table narrowed by its block (fixed filters, a master, a record) leaves the total out. */
+const ownsFilters = !Object.keys(fixed).length && !link
+const rowsCount = (meta: ListPage['meta']) => meta.total !== undefined && ownsFilters
+  ? t('{count} of {total} rows', { count: meta.filtered, total: meta.total })
+  : t('{count} rows', { count: meta.filtered })
+
 /** The row whose form is open, to mark it. */
 const openId = computed(() => {
   const form = router.route.value.overlay ?? router.route.value.form
@@ -835,6 +843,7 @@ const openId = computed(() => {
               <a v-else-if="linkOf(record.urls, column.key)" data-part="link" :href="linkOf(record.urls, column.key)!.url"
                 :target="linkOf(record.urls, column.key)!.new_tab ? '_blank' : undefined" rel="noopener" @click.stop>{{ cell(column, record) }}</a>
               <template v-else>{{ cell(column, record) }}</template>
+              <CopyButton v-if="column.props?.copyable && record.values[column.key] != null" :text="String(cell(column, record))" />
               <component :is="part" v-for="(part, index) in cellParts" :key="index" :schema="schema" :column="column" :record="record" />
               <!-- `.stop`: editing a cell isn't opening the row. -->
               <span v-if="editField(column, record)" data-part="cell-edit" @click.stop>
@@ -892,6 +901,13 @@ const openId = computed(() => {
               <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear filters') }}</button>
             </td>
           </tr>
+          <!-- The first load shows where its rows will be. -->
+          <template v-if="!result && !errors && !waiting">
+            <tr v-for="n in Math.min(perPage, 10)" :key="`skeleton-${n}`" data-part="skeleton" aria-hidden="true">
+              <td v-if="bulkActions.length"></td><td v-if="keyShown"><span></span></td>
+              <td v-for="column in columns" :key="column.key"><span></span></td><td v-if="actionsWidth"></td>
+            </tr>
+          </template>
         </tbody>
         <tfoot v-if="rows.length">
           <tr data-part="summary">
@@ -909,10 +925,10 @@ const openId = computed(() => {
       <p v-if="result" class="panel-actions panel-pager">
         <template v-if="paged">
           <button class="panel-button" data-variant="ghost" :disabled="result.meta.page <= 1" @click="page--">{{ t('‹ Prev') }}</button>
-          <span>{{ t('Page {page} of {pages}', { page: result.meta.page, pages: result.meta.last_page }) }} · {{ t('{count} rows', { count: result.meta.filtered }) }}</span>
+          <span>{{ t('Page {page} of {pages}', { page: result.meta.page, pages: result.meta.last_page }) }} · {{ rowsCount(result.meta) }}</span>
           <button class="panel-button" data-variant="ghost" :disabled="result.meta.page >= result.meta.last_page" @click="page++">{{ t('Next ›') }}</button>
         </template>
-        <span v-else>{{ t('{count} rows', { count: result.meta.filtered }) }}</span>
+        <span v-else>{{ rowsCount(result.meta) }}</span>
       </p>
       <p v-if="linking" class="panel-actions" data-part="attach">
         <RelationshipSelect v-model="toAttach" :options-url="api.relationOptionsUrl(linking.resource, linking.record, linking.name)"

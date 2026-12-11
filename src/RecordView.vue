@@ -13,6 +13,7 @@ import RecordDeletion from './RecordDeletion.vue'
 import RecordHistory from './RecordHistory.vue'
 import CustomCell from './CustomCell.vue'
 import HtmlContent from './HtmlContent.vue'
+import CopyButton from './CopyButton.vue'
 
 const props = defineProps<{ schema: PanelSchema; record: Record; placed?: string[] }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
@@ -76,6 +77,7 @@ function text(entry: (typeof entries)[number]) {
           <a v-else-if="linkOf(record.urls, entry.key)" data-part="link" :href="linkOf(record.urls, entry.key)!.url"
             :target="linkOf(record.urls, entry.key)!.new_tab ? '_blank' : undefined" rel="noopener">{{ text(entry) }}</a>
           <template v-else>{{ text(entry) }}</template>
+          <CopyButton v-if="'copyable' in entry.props && entry.props.copyable && record.values[entry.key] != null" :text="String(text(entry))" />
         </dd>
       </div>
     </dl>
