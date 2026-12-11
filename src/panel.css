@@ -26,6 +26,8 @@
     --panel-radius: 8px;
     --panel-gap: 12px;
     --panel-nav-width: 220px;
+    /* What stays of a menu that isn't pinned: a strip that slides it out on hover or focus. */
+    --panel-nav-rail: 6px;
     /* A soft lift for cards and popups; a ring for focus. Both follow the tokens above. */
     --panel-shadow: 0 1px 2px light-dark(rgb(16 24 40 / 0.05), rgb(0 0 0 / 0.3)), 0 1px 3px light-dark(rgb(16 24 40 / 0.06), transparent);
     /* Stronger on dark, where a translucent ring over a dark surface nearly vanishes. */
@@ -594,8 +596,17 @@
    grid block also stacks full width. A table keeps its column widths and scrolls inside its block; a slow
    reload dims the old rows under a thin progress bar (`data-state='loading'`) instead of emptying them. */
 @layer panel.components {
-  .panel-layout[data-nav='closed'] { grid-template: 'header' auto 'main' 1fr / minmax(0, 1fr); }
-  .panel-layout[data-nav='closed'] > .panel-nav { display: none; }
+  /* An unpinned menu folds to a rail at the edge and slides out over the page while hovered or focused. */
+  .panel-layout { transition: grid-template-columns 0.2s ease; }
+  .panel-layout[data-nav='closed'] { grid-template-columns: var(--panel-nav-rail) minmax(0, 1fr); }
+  .panel-layout[data-nav='closed'] > .panel-nav {
+    position: relative; z-index: 15; width: var(--panel-nav-width); box-sizing: border-box;
+    translate: calc(var(--panel-nav-rail) - 100%) 0; transition: translate 0.2s ease, box-shadow 0.2s ease;
+  }
+  .panel-layout[data-nav='closed'] > .panel-nav:is(:hover, :focus-within) { translate: 0; box-shadow: 0 0 24px rgb(0 0 0 / 0.3); }
+  @media (prefers-reduced-motion: reduce) {
+    .panel-layout, .panel-layout > .panel-nav { transition: none; }
+  }
 
   .panel-table { table-layout: fixed; }
   /* Border-box: a column's `width` is the whole column, padding included. */
@@ -714,6 +725,7 @@
       position: fixed; z-index: 15; inset: 0 auto 0 0; width: min(280px, 85vw); box-sizing: border-box; overflow-y: auto;
       box-shadow: 0 0 24px rgb(0 0 0 / 0.3);
     }
+    .panel-layout[data-nav='closed'] > .panel-nav { display: none; }
     .panel-main { padding: var(--panel-gap); }
     .panel-header [data-part='search-trigger'] { width: auto; background: none; border-color: transparent; box-shadow: none; padding: 6px; }
     .panel-header [data-part='search-trigger'] :is([data-part='label'], kbd), .panel-header [data-part='user'] [data-part='name'] { display: none; }
