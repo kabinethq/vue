@@ -1,6 +1,6 @@
 {
   "name": "@kabinet/vue",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "description": "Headless, schema-driven panel for kabinet backends, on Vue Vapor.",
   "license": "MIT",
   "homepage": "https://kabinethq.com",
