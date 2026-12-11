@@ -596,14 +596,15 @@
    grid block also stacks full width. A table keeps its column widths and scrolls inside its block; a slow
    reload dims the old rows under a thin progress bar (`data-state='loading'`) instead of emptying them. */
 @layer panel.components {
-  /* An unpinned menu folds to a rail at the edge and slides out over the page while hovered or focused. */
+  /* An unpinned menu folds to a rail at the edge and slides out over the page while hovered or focused from the
+     keyboard: a click focuses a link too, and the menu must still fold once the pointer leaves. */
   .panel-layout { transition: grid-template-columns 0.2s ease; }
   .panel-layout[data-nav='closed'] { grid-template-columns: var(--panel-nav-rail) minmax(0, 1fr); }
   .panel-layout[data-nav='closed'] > .panel-nav {
     position: relative; z-index: 15; width: var(--panel-nav-width); box-sizing: border-box;
     translate: calc(var(--panel-nav-rail) - 100%) 0; transition: translate 0.2s ease, box-shadow 0.2s ease;
   }
-  .panel-layout[data-nav='closed'] > .panel-nav:is(:hover, :focus-within) { translate: 0; box-shadow: 0 0 24px rgb(0 0 0 / 0.3); }
+  .panel-layout[data-nav='closed'] > .panel-nav:is(:hover, :has(:focus-visible)) { translate: 0; box-shadow: 0 0 24px rgb(0 0 0 / 0.3); }
   @media (prefers-reduced-motion: reduce) {
     .panel-layout, .panel-layout > .panel-nav { transition: none; }
   }
