@@ -296,6 +296,7 @@
   .panel-table tfoot td { color: var(--panel-muted); font-size: 0.85rem; border-bottom: 0; }
   .panel-table tbody tr[data-opens] { cursor: pointer; }
   .panel-pager { align-items: center; }
+  .panel-pager [data-part='settings'] { margin-left: auto; align-self: stretch; }
 }
 
 @layer panel.components {

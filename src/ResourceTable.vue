@@ -749,44 +749,6 @@ const openId = computed(() => {
               :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
           </div>
         </template>
-        <Popover class="panel-button" data-variant="ghost" data-part="settings" content-class="panel-filter-popover panel-table-settings">
-          <template #trigger>
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M2 4.5h6M11 4.5h3M2 11.5h2M7 11.5h7" /><circle cx="9.5" cy="4.5" r="1.5" /><circle cx="5.5" cy="11.5" r="1.5" />
-            </svg>
-            <span class="panel-sr-only">{{ t('Table settings') }}</span>
-          </template>
-          <div v-if="toggleable.length" data-part="choice">
-            <Checkbox :model-value="keptState('hidden')" :aria-label="`${t('Save')}: ${t('Columns')}`" :title="keptTitle('hidden')" @update:model-value="toggleKept('hidden')" />
-            <Popover class="panel-button" data-variant="ghost" data-part="columns" content-class="panel-table-settings" side="right">
-              <template #trigger>{{ t('Columns') }} <span aria-hidden="true">›</span></template>
-              <label v-for="column in toggleable" :key="column.key">
-                <Checkbox :model-value="!hidden.has(column.key)" @update:model-value="(shown: boolean | 'indeterminate') => toggleColumn(column.key, shown === true)" />
-                {{ label(column) }}
-              </label>
-            </Popover>
-          </div>
-          <div data-part="choice">
-            <Checkbox :model-value="keptState('density')" :aria-label="`${t('Save')}: ${t('Density')}`" :title="keptTitle('density')" @update:model-value="toggleKept('density')" />
-            <span data-part="density" role="group" :aria-label="t('Density')">
-              <button v-for="value in ['normal', 'compact']" :key="value" type="button" class="panel-button" data-variant="ghost"
-                :aria-pressed="density === value" @click="density = value">{{ t(value === 'normal' ? 'Normal' : 'Compact') }}</button>
-            </span>
-          </div>
-          <div v-if="paged" data-part="choice">
-            <Checkbox :model-value="keptState('per_page')" :aria-label="`${t('Save')}: ${t('Rows per page')}`" :title="keptTitle('per_page')" @update:model-value="toggleKept('per_page')" />
-            <PanelSelect :id="`${id}-per-page`" :aria-label="t('Rows per page')" :model-value="String(perPage)" :options="perPageOptions"
-              @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
-          </div>
-          <label v-if="shownFilters.length" data-part="choice">
-            <Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" />
-            {{ t('Remember filters') }}
-          </label>
-          <label data-part="choice">
-            <Checkbox :model-value="keptState('widths')" :title="keptTitle('widths')" @update:model-value="toggleKept('widths')" />
-            {{ t('Column widths') }}
-          </label>
-        </Popover>
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
             <ActionButtons :actions="cardButtons" @run="runStandalone" />
             <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
@@ -980,6 +942,44 @@ const openId = computed(() => {
           <button class="panel-button" data-variant="ghost" :disabled="result.meta.page >= result.meta.last_page" @click="page++">{{ t('Next ›') }}</button>
         </template>
         <span v-else>{{ rowsCount(result.meta) }}</span>
+        <Popover class="panel-button" data-variant="ghost" data-part="settings" content-class="panel-filter-popover panel-table-settings" side="top" align="end">
+          <template #trigger>
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M2 4.5h6M11 4.5h3M2 11.5h2M7 11.5h7" /><circle cx="9.5" cy="4.5" r="1.5" /><circle cx="5.5" cy="11.5" r="1.5" />
+            </svg>
+            <span class="panel-sr-only">{{ t('Table settings') }}</span>
+          </template>
+          <div v-if="toggleable.length" data-part="choice">
+            <Checkbox :model-value="keptState('hidden')" :aria-label="`${t('Save')}: ${t('Columns')}`" :title="keptTitle('hidden')" @update:model-value="toggleKept('hidden')" />
+            <Popover class="panel-button" data-variant="ghost" data-part="columns" content-class="panel-table-settings" side="right">
+              <template #trigger>{{ t('Columns') }} <span aria-hidden="true">›</span></template>
+              <label v-for="column in toggleable" :key="column.key">
+                <Checkbox :model-value="!hidden.has(column.key)" @update:model-value="(shown: boolean | 'indeterminate') => toggleColumn(column.key, shown === true)" />
+                {{ label(column) }}
+              </label>
+            </Popover>
+          </div>
+          <div data-part="choice">
+            <Checkbox :model-value="keptState('density')" :aria-label="`${t('Save')}: ${t('Density')}`" :title="keptTitle('density')" @update:model-value="toggleKept('density')" />
+            <span data-part="density" role="group" :aria-label="t('Density')">
+              <button v-for="value in ['normal', 'compact']" :key="value" type="button" class="panel-button" data-variant="ghost"
+                :aria-pressed="density === value" @click="density = value">{{ t(value === 'normal' ? 'Normal' : 'Compact') }}</button>
+            </span>
+          </div>
+          <div v-if="paged" data-part="choice">
+            <Checkbox :model-value="keptState('per_page')" :aria-label="`${t('Save')}: ${t('Rows per page')}`" :title="keptTitle('per_page')" @update:model-value="toggleKept('per_page')" />
+            <PanelSelect :id="`${id}-per-page`" :aria-label="t('Rows per page')" :model-value="String(perPage)" :options="perPageOptions"
+              @update:model-value="(value: string | null) => narrow(() => (perPage = Number(value)))" />
+          </div>
+          <label v-if="shownFilters.length" data-part="choice">
+            <Checkbox :model-value="keptState('filters')" :title="keptTitle('filters')" @update:model-value="toggleKept('filters')" />
+            {{ t('Remember filters') }}
+          </label>
+          <label data-part="choice">
+            <Checkbox :model-value="keptState('widths')" :title="keptTitle('widths')" @update:model-value="toggleKept('widths')" />
+            {{ t('Column widths') }}
+          </label>
+        </Popover>
       </p>
       <p v-if="linking" class="panel-actions" data-part="attach">
         <RelationshipSelect v-model="toAttach" :options-url="api.relationOptionsUrl(linking.resource, linking.record, linking.name)"
