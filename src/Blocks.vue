@@ -26,6 +26,8 @@ export type RecordContext = {
   edit: () => void
   /** Actions an `actions` block of the page shows: the infolist and the form don't repeat them. */
   placed: string[]
+  /** Under `bar` headings on a record's page: the page title, for its first card's bar. */
+  heading?: string
 }
 
 const props = defineProps<{ blocks: Block[]; context?: RecordContext }>()
@@ -111,10 +113,10 @@ watchEffect(() => {
       :heading="block.type === 'section' ? block.label : headingOf(block as TableBlock)"
       :description="block.type === 'section' ? block.description : undefined" />
 
-    <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :schema="context.schema"
+    <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :heading="block === blocks[0] ? context.heading : undefined" :schema="context.schema"
       :record="context.record" :fill="context.fill" :placed="context.placed" @saved="context.saved" @close="context.close" />
 
-    <RecordView v-else-if="block.type === 'infolist' && context?.record" :schema="context.schema" :record="context.record" :placed="context.placed"
+    <RecordView v-else-if="block.type === 'infolist' && context?.record" :heading="block === blocks[0] ? context.heading : undefined" :schema="context.schema" :record="context.record" :placed="context.placed"
       @close="context.close" @edit="context.edit" />
 
     <RecordActions v-else-if="block.type === 'actions' && context?.record" :schema="context.schema"

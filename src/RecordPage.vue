@@ -12,6 +12,7 @@ import { DraftKey, formPath, resourcePath, useRouter, type Draft, type Fill } fr
 import { flash, RecordNoticeKey, type Notice } from './useActions'
 import { usePageTitle } from './pageTitle'
 import Blocks, { type RecordContext } from './Blocks.vue'
+import { headings } from './look'
 
 /** `view`: the record's view page (an infolist) instead of its form. */
 /** `page`: one of the resource's `pages.record`, a view page of its own. */
@@ -76,6 +77,7 @@ const context = computed<RecordContext>(() => ({
   // A view page's Edit opens the form the resource's way (a drawer over it, say); a view dialog's, in its place.
   placed: placedActions(blocks.value),
   edit: () => router.openForm(props.schema, props.id, undefined, props.mode === 'page' ? undefined : props.mode),
+  heading: barred.value ? title.value : undefined,
 }))
 
 /** The actions the page's `actions` blocks name, wherever they sit (a section, a tab). */
@@ -108,6 +110,8 @@ const blocks = computed(() => {
   if (props.page) return recordPage.value?.layout ?? []
   return props.view ? props.schema.pages.view ?? [] : props.schema.pages.edit
 })
+/** Under `bar` headings a page's title goes into its first card's bar, when that card is the record's own. */
+const barred = computed(() => props.mode === 'page' && headings.value === 'bar' && ['infolist', 'form'].includes(blocks.value[0]?.type ?? ''))
 const ready = computed(() => props.id === null || record.value !== null)
 /** Hooks for a theme's or an app's CSS: `[data-resource='users'][data-view='edit']`. */
 const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'page' : props.view ? 'view' : 'edit'))
@@ -115,7 +119,7 @@ const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'pag
 
 <template>
   <section v-if="mode === 'page'" class="panel-page" :data-resource="schema.resource" :data-view="shownAs" :data-page="page">
-    <h1>{{ title }}</h1>
+    <h1 :class="{ 'panel-sr-only': barred }">{{ title }}</h1>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
     <Blocks v-if="ready" :blocks="blocks" :context="context" />
   </section>

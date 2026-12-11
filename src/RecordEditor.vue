@@ -13,7 +13,7 @@ import { api, FormRecordKey, Stale, type Invalid, type Record, type Values } fro
 import { recordInput, useFormSync } from './recordForm'
 import { DraftKey, useRouter, type Fill } from './router'
 
-const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[] }>()
+const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[]; heading?: string }>()
 const emit = defineEmits<{ saved: [Record]; close: [] }>()
 const form = useForm(props.schema.form, props.record?.values ?? defaults(), !!props.record)
 // A form page opened from a dialog starts from what was typed there; the dialog's form offers it while changed.
@@ -83,6 +83,7 @@ async function save() {
 
 <template>
   <section ref="section" class="panel-card" data-part="form">
+    <h2 v-if="heading">{{ heading }}</h2>
     <p v-if="trashed" class="panel-notice" data-part="trashed-mark">{{ t('Deleted. Restore it to change it.') }}</p>
     <p v-else-if="!canEdit" class="panel-notice">{{ t('You can view this record but not change it.') }}</p>
     <RecordActions v-if="record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
