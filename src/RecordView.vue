@@ -7,7 +7,7 @@ import ButtonLabel from './ui/ButtonLabel.vue'
 import { t } from './i18n'
 import { ref } from 'vue'
 import { fileUrl, type PanelSchema, type Record } from './api'
-import { display } from './display'
+import { display, linkOf } from './display'
 import RecordActions from './RecordActions.vue'
 import RecordDeletion from './RecordDeletion.vue'
 import RecordHistory from './RecordHistory.vue'
@@ -73,6 +73,8 @@ function text(entry: (typeof entries)[number]) {
           </template>
           <CustomCell v-else-if="entry.component.includes('/')" :name="entry.component" :bind="entry.props"
             :value="record.values[entry.key]" :record="record" />
+          <a v-else-if="linkOf(record.urls, entry.key)" data-part="link" :href="linkOf(record.urls, entry.key)!.url"
+            :target="linkOf(record.urls, entry.key)!.new_tab ? '_blank' : undefined" rel="noopener">{{ text(entry) }}</a>
           <template v-else>{{ text(entry) }}</template>
         </dd>
       </div>

@@ -1,6 +1,6 @@
 {
   "name": "@kabinet/vue",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "description": "Headless, schema-driven panel for kabinet backends, on Vue Vapor.",
   "license": "MIT",
   "homepage": "https://kabinethq.com",
@@ -30,10 +30,10 @@
     "prepack": "pnpm build:dist"
   },
   "peerDependencies": {
-    "vue": "3.6.0-rc.18"
+    "vue": "3.6.0-rc.19"
   },
   "dependencies": {
-    "@kabinet/api": "^0.2.8",
+    "@kabinet/api": "^0.2.9",
     "@lucide/icons": "1.76.0",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-table": "3.35.0",
@@ -49,7 +49,7 @@
     "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",
     "vite": "8.4.1",
-    "vue": "3.6.0-rc.18",
+    "vue": "3.6.0-rc.19",
     "vue-tsc": "3.3.14"
   },
   "files": [

@@ -5,6 +5,7 @@
 //   /resources/{r}/create            a form as its own page (`form_mode: page`, or "Open as page")
 //   /resources/{r}/{id}/edit
 //   /resources/{r}/{id}              a record's view page (a resource with an infolist)
+//   /resources/{r}/{id}/{page}       a record page of its own (`record_pages`), opened by an action; always a page
 //   ?form={r}[&record={id}]          a modal / drawer form over whatever page is open
 //   ?view={r}&record={id}            a modal / drawer view page
 //   &as=modal|drawer                 how that dialog shows when not as its resource's `form_mode` / `view_mode`
@@ -21,8 +22,9 @@ import { computed, inject, markRaw, reactive, shallowReactive, shallowRef, type 
 import type { FormMode, Key, PanelSchema, Values } from './api'
 
 /** A create (`id: null`) or edit form of a resource; `fill` seeds a create form's fields. With `view`,
- * the record's view page instead of its form. `mode`: how it shows, when not as its resource's `form_mode`. */
-export type FormTarget = { resource: string; id: Key | null; fill?: Fill; view?: boolean; mode?: FormMode }
+ * the record's view page instead of its form, or (`page`) one of its `record_pages`. `mode`: how it shows, when
+ * not as its resource's `form_mode`. */
+export type FormTarget = { resource: string; id: Key | null; fill?: Fill; view?: boolean; page?: string; mode?: FormMode }
 export type Fill = { [key: string]: string }
 export type Route = {
   path: string
@@ -50,6 +52,7 @@ function parse(url: string): Route {
     if (id === 'create') route.form = { resource: name, id: null }
     else if (id !== undefined && edit === 'edit') route.form = { resource: name, id }
     else if (id !== undefined && edit === undefined) route.form = { resource: name, id, view: true }
+    else if (id !== undefined) route.form = { resource: name, id, view: true, page: edit }
   }
   const fill: Fill = {}
   for (const [param, value] of query) {
@@ -83,8 +86,8 @@ const fillQuery = (fill: Fill = {}) => new URLSearchParams(Object.entries(fill).
 
 export const resourcePath = (resource: string) => `/resources/${encodeURIComponent(resource)}`
 /** A form as its own page; `fill` rides along, so "Open as page" keeps it. */
-export function formPath({ resource, id, fill, view }: FormTarget) {
-  if (view) return `${resourcePath(resource)}/${encodeURIComponent(id!)}`
+export function formPath({ resource, id, fill, view, page }: FormTarget) {
+  if (view) return `${resourcePath(resource)}/${encodeURIComponent(id!)}${page ? `/${encodeURIComponent(page)}` : ''}`
   const path = `${resourcePath(resource)}/${id === null ? 'create' : `${encodeURIComponent(id)}/edit`}`
   const query = fillQuery(fill).toString()
   return query ? `${path}?${query}` : path

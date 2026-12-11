@@ -104,3 +104,10 @@ export function display(component: string, value: unknown, options: Option[] = [
   if (Array.isArray(value)) return value.length ? new Intl.ListFormat(locale.value, { style: 'short', type: 'unit' }).format(value.map(String)) : '—'
   return value
 }
+
+/** A value's link from the server (`urls`), if it is one the panel follows: web, mail, phone or this site. The
+ * server checks it too; a client never follows `javascript:` or another site's `//host`. */
+export function linkOf(urls: { [key: string]: { url: string; new_tab: boolean } } | undefined, key: string) {
+  const link = urls?.[key]
+  return link && /^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(link.url) ? link : undefined
+}

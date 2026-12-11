@@ -48,11 +48,20 @@ async function load(folder: URL): Promise<KabinetPlugin> {
   if (!manifest.module && manifest.messages) return { messages: await messages(manifest.messages, url) }
   // No code, so no Vue to match: a theme's files load only once it is chosen (`themes.ts`).
   if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles }] }
-  if (manifest.vue !== vue.version) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
+  if (!sameVue(manifest.vue ?? '', vue.version)) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
   document.head.append(...styles.map(style => stylesheet(style.href, style.integrity)))
   const module = new URL(manifest.module.file, url).href
   if (manifest.module.integrity) addImportMap({ integrity: { [module]: manifest.module.integrity } })
   return (await import(/* @vite-ignore */ module)).default
+}
+
+/**
+ * A plugin's compiled templates call Vue's internal helpers. A prerelease may change them without a new name, so it needs the
+ * exact build; a stable patch only adds helpers, and a missing one fails the module's import loudly, so the minor is enough.
+ */
+export function sameVue(built: string, panel: string): boolean {
+  if (built.includes('-') || panel.includes('-')) return built === panel
+  return built.split('.', 2).join('.') === panel.split('.', 2).join('.')
 }
 
 /** A language pack's files, each checked against its `integrity` when it has one. */

@@ -16,7 +16,7 @@ provide(RouterKey, props.router)
 const route = props.router.route
 
 /** What the path shows: a tree of blocks (a custom page or a resource's index), or a form page. */
-type Shown = { label: string; blocks: Block[] } | { schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean }
+type Shown = { label: string; blocks: Block[] } | { schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; page?: string }
 const screen = shallowRef<Shown | null>(null)
 /** The form open over the screen, from `?form=`. */
 const overlay = shallowRef<{ schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; mode?: FormMode } | null>(null)
@@ -68,8 +68,8 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
 <template>
   <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
   <template v-else-if="screen">
-    <RecordPage v-if="'schema' in screen" :key="`${screen.schema.resource}:${screen.id}:${screen.view}`" :schema="screen.schema" :id="screen.id"
-      :fill="screen.fill" :view="screen.view" mode="page" />
+    <RecordPage v-if="'schema' in screen" :key="`${screen.schema.resource}:${screen.id}:${screen.view}:${screen.page}`" :schema="screen.schema" :id="screen.id"
+      :fill="screen.fill" :view="screen.view" :page="screen.page" mode="page" />
     <section v-else class="panel-page">
       <h1>{{ screen.label }}</h1>
       <Blocks :blocks="screen.blocks" />

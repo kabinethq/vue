@@ -406,9 +406,11 @@
   .panel-pager > * { white-space: nowrap; }
 
   .panel-tabs { display: grid; gap: var(--panel-gap); min-width: 0; }
-  .panel-tabs [data-part='list'] { display: flex; gap: 4px; border-bottom: 1px solid var(--panel-border); }
+  /* The line is drawn inside the list, under the tabs' own underline: a tab hanging over it would overflow the
+     scrolling list by a pixel, and show a scroll bar. */
+  .panel-tabs [data-part='list'] { display: flex; gap: 4px; box-shadow: inset 0 -1px var(--panel-border); }
   .panel-tabs [data-part='tab'] {
-    font: inherit; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    font: inherit; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent;
     background: none; color: var(--panel-muted); cursor: pointer;
   }
   .panel-tabs [data-part='tab'][aria-selected='true'] { color: var(--panel-text); font-weight: 500; border-bottom-color: var(--panel-accent); }
@@ -686,4 +688,5 @@
   .panel-file [data-part='progress'] { width: 100%; }
   :is(.panel-file, .panel-infolist) img { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: var(--panel-radius); }
   :is(.panel-file, .panel-infolist) a[data-part='file'] { color: var(--panel-accent-fg); overflow-wrap: anywhere; }
+  :is(.panel-table, .panel-infolist) a[data-part='link'] { color: var(--panel-accent-fg); overflow-wrap: anywhere; }
 }

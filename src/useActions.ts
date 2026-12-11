@@ -3,7 +3,7 @@ import { t } from './i18n'
 import { api, Stale, type ActionSchema, type Effect, type Invalid, type Key, type Record, type Values } from './api'
 import { usePanelEvents } from './events'
 import { RegistryKey } from './renderer/panel'
-import { resourcePath, useRouter, type Router } from './router'
+import { formPath, resourcePath, useRouter, type Router } from './router'
 
 /** An outcome: a line of text, the run's failures one per line, and the file it made, if any. `stale`: the record
  * changed under the action, the notice offers a reload. */
@@ -49,6 +49,7 @@ export function useActions(notice = shallowRef<Notice | null>(null)) {
     flash.value = ''
     switch (effect?.type) {
       case 'open':
+        if (effect.page) return router.go(formPath({ resource: effect.resource, id: effect.record, view: true, page: effect.page }))
         return router.openRecord(await api.schema(effect.resource), effect.record)
       case 'download':
         return download(effect.url, effect.name)

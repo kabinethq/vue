@@ -423,8 +423,9 @@ createKabinet({ plugins: await loadPlugins('/plugins/plugins.json') }).mount('#a
   `integrity`.
 - The module's default export is the plugin. It imports `vue`, `@kabinet/vue` and `@kabinet/api` by name and gets
   the panel's own copies (an import map); its build leaves them external.
-- `vue` is the exact Vue version it was built for: compiled Vapor templates use Vue's internals, so another version
-  is refused.
+- `vue` is the Vue version it was built for: compiled Vapor templates use Vue's internals. On a prerelease (`3.6.0-rc.19`)
+  only that exact version loads it; on a stable Vue any patch of the same minor does (`3.6.0` loads on `3.6.4`, not
+  on `3.7.0`).
 - A plugin that fails to load (a wrong version, a file that doesn't match its `integrity`) is left out with an error
   in the console; the panel works without it.
 - Needs a browser that takes several import maps: Chrome 133+, Safari 18.4+.

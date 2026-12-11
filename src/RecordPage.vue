@@ -14,7 +14,8 @@ import { usePageTitle } from './pageTitle'
 import Blocks, { type RecordContext } from './Blocks.vue'
 
 /** `view`: the record's view page (an infolist) instead of its form. */
-const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; mode: FormMode; view?: boolean }>()
+/** `page`: one of the resource's `record_pages`, a view page of its own. */
+const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; mode: FormMode; view?: boolean; page?: string }>()
 
 const record = shallowRef<Record | null>(null)
 const version = shallowRef(0)
@@ -26,7 +27,7 @@ const failure = shallowRef('')
 watch(() => revisions[props.schema.resource], async () => {
   if (props.id === null) return
   try {
-    record.value = await (props.view ? api.view : api.record)(props.schema.resource, props.id)
+    record.value = await (props.view ? api.view(props.schema.resource, props.id, props.page) : api.record(props.schema.resource, props.id))
     version.value++
   } catch (error) {
     failure.value = (error as Error).message
@@ -46,7 +47,13 @@ onBeforeUnmount(() => {
 const openAsPage = () =>
   router.openAsPage(formPath({ resource: props.schema.resource, id: props.id, fill: props.fill, view: props.view }), draft.values?.())
 
-const close = () => (props.mode === 'page' ? router.go(resourcePath(props.schema.resource)) : router.closeOverlay())
+// A record page closes to its record; a view or form page, to the list.
+const close = () => {
+  if (props.mode !== 'page') return router.closeOverlay()
+  return router.go(props.page ? formPath({ resource: props.schema.resource, id: props.id, view: true }) : resourcePath(props.schema.resource))
+}
+/** The record page's label: the title says which of the record's pages this is. */
+const pageLabel = computed(() => props.schema.record_pages?.find((page) => page.name === props.page)?.label ?? props.page)
 
 const context = computed<RecordContext>(() => ({
   schema: props.schema,
@@ -84,17 +91,20 @@ function placedActions(node: unknown, names: string[] = []): string[] {
 const title = computed(() => {
   if (props.id === null) return `${props.schema.label} · ${t('New')}`
   const name = record.value?.title ?? `#${props.id}`
+  if (props.page) return `${props.schema.label} · ${name} · ${pageLabel.value}`
   return `${props.schema.label} · ${props.view ? name : t('Edit {record}', { record: name })}`
 })
 // The browser tab leads with the record: several tabs of one resource tell apart by their start.
 usePageTitle(() => {
   if (props.id === null) return `${t('New')} · ${props.schema.label}`
   if (!record.value?.title) return props.schema.label
+  if (props.page) return `${pageLabel.value} · ${record.value.title} · ${props.schema.label}`
   return `${props.view ? record.value.title : t('Edit {record}', { record: record.value.title })} · ${props.schema.label}`
 })
 
 const blocks = computed(() => {
   if (props.id === null) return props.schema.pages.create
+  if (props.page) return props.schema.pages[props.page] ?? []
   return props.view ? props.schema.pages.view ?? [] : props.schema.pages.edit
 })
 const ready = computed(() => props.id === null || record.value !== null)

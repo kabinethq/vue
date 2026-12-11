@@ -19,7 +19,7 @@ import {
   type Record, type Run, type TableBlock,
 } from './api'
 import { applicable } from './renderer/expr'
-import { addDays, date, dayOf, display, number } from './display'
+import { addDays, date, dayOf, display, linkOf, number } from './display'
 import CustomCell from './CustomCell.vue'
 import CellEdit from './CellEdit.vue'
 import { useRouter } from './router'
@@ -705,6 +705,9 @@ const openId = computed(() => {
               <span v-if="column.component === 'BadgeColumn'" data-part="badge" :data-value="record.values[column.key]">{{ cell(column, record) }}</span>
               <CustomCell v-else-if="column.component.includes('/')" :name="column.component" :bind="column.props"
                 :value="record.values[column.key]" :record="record" />
+              <!-- `.stop`: following the link isn't opening the row. -->
+              <a v-else-if="linkOf(record.urls, column.key)" data-part="link" :href="linkOf(record.urls, column.key)!.url"
+                :target="linkOf(record.urls, column.key)!.new_tab ? '_blank' : undefined" rel="noopener" @click.stop>{{ cell(column, record) }}</a>
               <template v-else>{{ cell(column, record) }}</template>
               <component :is="part" v-for="(part, index) in cellParts" :key="index" :schema="schema" :column="column" :record="record" />
               <!-- `.stop`: editing a cell isn't opening the row. -->
