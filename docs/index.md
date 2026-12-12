@@ -358,8 +358,8 @@ meaning; a theme may rely on them. Anything else in the markup may change in a m
   The search opens as a palette over the page, also with Ctrl/⌘ K; ↑ ↓ move, Enter opens the record.
 - **Tables:** a resource's own index keeps its list state in the URL (`?page&per_page&sort&search&filter[…]`),
   so a reload, a shared link and Back keep it; other tables on a page keep theirs in memory. A row's record actions
-  are those the server lists in `can.actions`; Enter on a focused row opens it, the way the table's `open`
-  says, else its resource's (a modal or drawer keeps that mode in the URL, `&as=drawer`).
+  are those the server lists in `can.actions`; a row opens by its buttons and its key's link (without an actions
+  column, by a click or Enter on it), the way the table's `open` says, else its resource's (a modal or drawer keeps that mode in the URL, `&as=drawer`).
 - **Cell edit:** a column with `edit` shows a pencil in its cells (on hover or focus; always on a touch screen) for
   a user who may update the record and change the field. It opens a popup with the field and the fields that depend
   on it, as the record is now: a new status shows its required reason, a new category clears its supplier. Enter

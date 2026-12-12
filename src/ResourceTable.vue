@@ -3,9 +3,10 @@
 // search, filters) lives only here, on the client (concept §13.3), so several tables on one page
 // don't share it; the server gets it as a query string. The block may fix some filters (hidden
 // here) and pick which of `schema.actions` it offers: buttons on each row, a bar for the selected
-// rows, and buttons above the table for standalone ones. A click on a row opens it (where `table.opens` says: its
-// view page, else its form, by default) the way the resource wants, except in a master table
-// (one with an `id`): there it selects the row for the details, and a button in the row opens it.
+// rows, and buttons above the table for standalone ones. A row opens by its View / Edit buttons and its key's link
+// (`ui.actions.column`), else by a click on it, where `table.opens` says (its view page, else its form, by default), the
+// way the resource wants. In a master table (one with an `id`) a click selects the row for the details, and a button
+// in the row opens it.
 // A column with `props.filter` shows that filter in its header (a popover) instead of the toolbar, so
 // the active filters are also listed above the table as chips.
 import { t } from './i18n'
