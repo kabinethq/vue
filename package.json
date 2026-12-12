@@ -33,7 +33,7 @@
     "vue": "3.6.0-rc.19"
   },
   "dependencies": {
-    "@kabinet/api": "^0.2.13",
+    "@kabinet/api": "^0.2.14",
     "@lucide/icons": "1.76.0",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-table": "3.35.0",

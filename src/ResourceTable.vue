@@ -3,8 +3,8 @@
 // search, filters) lives only here, on the client (concept §13.3), so several tables on one page
 // don't share it; the server gets it as a query string. The block may fix some filters (hidden
 // here) and pick which of `schema.actions` it offers: buttons on each row, a bar for the selected
-// rows, and buttons above the table for standalone ones. A click on a row opens it (its view page,
-// else its form) the way the resource wants, except in a master table
+// rows, and buttons above the table for standalone ones. A click on a row opens it (where `table.opens` says: its
+// view page, else its form, by default) the way the resource wants, except in a master table
 // (one with an `id`): there it selects the row for the details, and a button in the row opens it.
 // A column with `props.filter` shows that filter in its header (a popover) instead of the toolbar, so
 // the active filters are also listed above the table as chips.
@@ -22,6 +22,7 @@ import { applicable } from './renderer/expr'
 import { addDays, date, dayOf, display, linkOf, number } from './display'
 import CustomCell from './CustomCell.vue'
 import CellEdit from './CellEdit.vue'
+import ValueLink from './ValueLink.vue'
 import { useRouter } from './router'
 import { PluginsKey } from './renderer/panel'
 import { allowedActions, flash, useActions, useFitting } from './useActions'
@@ -464,6 +465,16 @@ onUnmounted(() => clearTimeout(savedTimer))
 const columnButtons = keyed && !props.block.id ? table.ui.actions?.column : undefined
 const opensByButtons = columnButtons !== undefined
 const shows = (button: 'view' | 'edit' | 'delete') => columnButtons?.includes(button) ?? false
+/** Where a row opens (`table.opens`): the view page unless the table says, which without an infolist is the form; who may
+ * not edit the record views it. */
+function opensAt(record: Record) {
+  const opens = table.opens ?? 'view'
+  const viewed = props.schema.infolist !== undefined
+  return opens === 'edit' && viewed && !record.can.update ? 'view' : opens === 'view' && !viewed ? 'edit' : opens
+}
+const openRow = (record: Record) => router.openAt(props.schema, record.id, opensAt(record), props.block.open)
+/** With no click on the row to open it, its key does. */
+const keyLink = (record: Record) => (opensByButtons ? { resource: props.schema.resource, record: record.id, opens: opensAt(record) } : undefined)
 /** `ui.actions.menu`: View / Edit / Delete head the row's menu instead of showing as icons. */
 const inMenu = opensByButtons && table.ui.actions?.menu === true
 /** View when there's a view page, or the form isn't one this table shows (or the user may edit). */
@@ -840,22 +851,22 @@ const openId = computed(() => {
             :data-state="record.trashed === true ? 'trashed' : keyed && (chosen === record.id || isSelected(record.id) || openId === record.id) ? 'selected' : undefined"
             :aria-selected="keyed && block.id ? chosen === record.id : undefined" :tabindex="keyed && !opensByButtons ? 0 : undefined"
             :data-opens="keyed && !opensByButtons ? 'click' : undefined"
-            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.open?.view ?? block.open?.form))"
-            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : router.openRecord(schema, record.id, block.open?.view ?? block.open?.form))">
+            @click="keyed && !opensByButtons && (block.id ? choose(record.id) : openRow(record))"
+            @keydown.enter.self="keyed && !opensByButtons && (block.id ? choose(record.id) : openRow(record))">
             <!-- `.stop`: picking or running an action isn't opening the row. -->
             <td v-if="bulkActions.length" @click.stop>
               <Checkbox :aria-label="t('Select {record}', { record: nameOf(record) })" :model-value="isSelected(record.id)" @update:model-value="toggle(record.id)" />
             </td>
-            <td v-if="keyShown" :title="record.id">{{ record.id }}</td>
+            <td v-if="keyShown" :title="record.id"><ValueLink :link="keyLink(record)" :open="block.open">{{ record.id }}</ValueLink></td>
             <td v-for="column in columns" :key="column.key" :data-kind="column.component" :title="String(cell(column, record) ?? '')"
               :data-state="saved === cellOf(record, column) ? 'saved' : undefined">
-              <span v-if="column.component === 'BadgeColumn'" data-part="badge" :data-value="record.values[column.key]">{{ cell(column, record) }}</span>
-              <CustomCell v-else-if="column.component.includes('/')" :name="column.component" :bind="column.props"
+              <CustomCell v-if="column.component.includes('/')" :name="column.component" :bind="column.props"
                 :value="record.values[column.key]" :record="record" />
-              <!-- `.stop`: following the link isn't opening the row. -->
-              <a v-else-if="linkOf(record.urls, column.key)" data-part="link" :href="linkOf(record.urls, column.key)!.url"
-                :target="linkOf(record.urls, column.key)!.new_tab ? '_blank' : undefined" rel="noopener" @click.stop>{{ cell(column, record) }}</a>
-              <template v-else>{{ cell(column, record) }}</template>
+              <ValueLink v-else :link="record.links?.[column.key] ?? (column.key === table.key_column ? keyLink(record) : undefined)"
+                :url="linkOf(record.urls, column.key)" :open="record.links?.[column.key] ? undefined : block.open">
+                <span v-if="column.component === 'BadgeColumn'" data-part="badge" :data-value="record.values[column.key]">{{ cell(column, record) }}</span>
+                <template v-else>{{ cell(column, record) }}</template>
+              </ValueLink>
               <CopyButton v-if="column.props?.copyable && record.values[column.key] != null" :text="String(cell(column, record))" />
               <component :is="part" v-for="(part, index) in cellParts" :key="index" :schema="schema" :column="column" :record="record" />
               <!-- `.stop`: editing a cell isn't opening the row. -->
@@ -876,7 +887,7 @@ const openId = computed(() => {
             <!-- `_can` only hides what would fail; the server checks again. -->
             <td v-if="actionsWidth" data-part="row-actions" :data-icons="opensByButtons || undefined" @click.stop>
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
-                @click="router.openRecord(schema, record.id, block.open?.view ?? block.open?.form)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
+                @click="openRow(record)"><ButtonLabel icon="eye" :label="t('Open')" /></button>
               <template v-if="opensByButtons && !inMenu">
                 <button v-if="viewable(record)" class="panel-button" data-variant="ghost"
                   @click="router.openRecord(schema, record.id, block.open?.view ?? block.open?.form)"><ButtonLabel icon="eye" :label="t('View {record}', { record: nameOf(record) })" show="icon" /></button>

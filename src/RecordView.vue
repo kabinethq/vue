@@ -14,6 +14,7 @@ import RecordHistory from './RecordHistory.vue'
 import CustomCell from './CustomCell.vue'
 import HtmlContent from './HtmlContent.vue'
 import CopyButton from './CopyButton.vue'
+import ValueLink from './ValueLink.vue'
 
 const props = defineProps<{ schema: PanelSchema; record: Record; placed?: string[]; heading?: string; headActions?: string[] }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
@@ -53,9 +54,7 @@ function text(entry: (typeof entries)[number]) {
         :data-empty="record.values[entry.key] == null || undefined">
         <dt>{{ entry.props.label }}</dt>
         <dd>
-          <span v-if="entry.component === 'BadgeEntry' && record.values[entry.key] != null" data-part="badge"
-            :data-value="record.values[entry.key]">{{ text(entry) }}</span>
-          <a v-else-if="entry.component === 'FileEntry' && record.values[entry.key] != null" data-part="file"
+          <a v-if="entry.component === 'FileEntry' && record.values[entry.key] != null" data-part="file"
             :href="fileUrl(schema.resource, record.id, entry.key)">{{ text(entry) }}</a>
           <img v-else-if="entry.component === 'ImageEntry' && record.values[entry.key] != null" data-part="image"
             :src="fileUrl(schema.resource, record.id, entry.key, record.version)" :alt="String(record.values[entry.key])" />
@@ -79,9 +78,11 @@ function text(entry: (typeof entries)[number]) {
           </template>
           <CustomCell v-else-if="entry.component.includes('/')" :name="entry.component" :bind="entry.props"
             :value="record.values[entry.key]" :record="record" />
-          <a v-else-if="linkOf(record.urls, entry.key)" data-part="link" :href="linkOf(record.urls, entry.key)!.url"
-            :target="linkOf(record.urls, entry.key)!.new_tab ? '_blank' : undefined" rel="noopener">{{ text(entry) }}</a>
-          <template v-else>{{ text(entry) }}</template>
+          <ValueLink v-else :link="record.links?.[entry.key]" :url="linkOf(record.urls, entry.key)">
+            <span v-if="entry.component === 'BadgeEntry' && record.values[entry.key] != null" data-part="badge"
+              :data-value="record.values[entry.key]">{{ text(entry) }}</span>
+            <template v-else>{{ text(entry) }}</template>
+          </ValueLink>
           <CopyButton v-if="'copyable' in entry.props && entry.props.copyable && record.values[entry.key] != null" :text="String(text(entry))" />
         </dd>
       </div>

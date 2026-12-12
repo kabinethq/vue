@@ -188,6 +188,14 @@ export class Router {
     return this.open(schema, { resource: schema.resource, id, view: schema.infolist !== undefined, mode })
   }
 
+  /** Opens a record where its table or a link says (`opens`): `view`, `edit` or a record page's name, the first two
+   * as `open` says, else as the resource wants. */
+  openAt(schema: PanelSchema, id: Key, opens: string, open?: { form?: FormMode; view?: FormMode }) {
+    if (opens === 'edit') return this.openForm(schema, id, undefined, open?.form)
+    if (opens === 'view') return this.openRecord(schema, id, open?.view ?? open?.form)
+    return this.go(formPath({ resource: schema.resource, id, view: true, page: opens }))
+  }
+
   /** A created record's form becomes its edit form, in place: Back shouldn't lead to a second create. */
   showCreated(target: FormTarget) {
     const { overlay } = this.route.value
