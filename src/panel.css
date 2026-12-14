@@ -832,6 +832,7 @@
   .panel-file [data-part='empty'], .panel-file small { color: var(--panel-muted); }
   .panel-file [data-part='progress'] { width: 100%; }
   :is(.panel-file, .panel-infolist) img { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: var(--panel-radius); }
+  .panel-table [data-part='image'] { display: block; max-width: min(96px, 100%); max-height: 40px; border-radius: var(--panel-radius); }
   :is(.panel-file, .panel-infolist) a[data-part='file'] { color: var(--panel-accent-fg); overflow-wrap: anywhere; }
   :is(.panel-table, .panel-infolist) a[data-part='link'] { color: var(--panel-accent-fg); overflow-wrap: anywhere; }
 }

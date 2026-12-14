@@ -16,7 +16,7 @@ import Popover from './ui/Popover.vue'
 import type { FieldSchema } from './renderer/protocol'
 import type { JsonValue } from './renderer/protocol'
 import {
-  api, revisions, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
+  api, fileUrl, revisions, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
   type Record, type Run, type TableBlock,
 } from './api'
 import { applicable } from './renderer/expr'
@@ -866,6 +866,8 @@ const openId = computed(() => {
               <ValueLink v-else :link="record.links?.[column.key] ?? (column.key === table.key_column ? keyLink(record) : undefined)"
                 :url="linkOf(record.urls, column.key)" :open="record.links?.[column.key] ? undefined : block.open">
                 <span v-if="column.component === 'BadgeColumn'" data-part="badge" :data-value="record.values[column.key]">{{ cell(column, record) }}</span>
+                <img v-else-if="column.component === 'ImageColumn' && keyed && record.values[column.key] != null" data-part="image" loading="lazy"
+                  :src="fileUrl(schema.resource, record.id, column.key, record.version)" :alt="String(record.values[column.key])" />
                 <template v-else>{{ cell(column, record) }}</template>
               </ValueLink>
               <CopyButton v-if="column.props?.copyable && record.values[column.key] != null" :text="String(cell(column, record))" />

@@ -15,7 +15,9 @@ import { DraftKey, useRouter, type Fill } from './router'
 
 const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[]; heading?: string; headActions?: string[] }>()
 const emit = defineEmits<{ saved: [Record]; close: [] }>()
-const form = useForm(props.schema.form, props.record?.values ?? defaults(), !!props.record)
+/** The record's own fields, when they depend on it, else the resource's. */
+const fields = props.record?.form ?? props.schema.form
+const form = useForm(fields, props.record?.values ?? defaults(), !!props.record)
 // A form page opened from a dialog starts from what was typed there; the dialog's form offers it while changed.
 const router = useRouter()
 Object.assign(form.values, router.takeDraft())
@@ -44,14 +46,14 @@ const stale = ref('')
  * A switch has no "unset" look: it shows off, so it starts as `false` — otherwise the form would send
  * `null` for what the user sees as off. */
 function defaults() {
-  const values: { [key: string]: JsonValue } = Object.fromEntries(props.schema.form.filter((field) => field.component === 'Toggle').map((field) => [field.key, false]))
-  for (const field of props.schema.form) if (field.props?.default !== undefined) values[field.key] = field.props.default
-  for (const field of props.schema.form) if (props.fill?.[field.key] !== undefined) values[field.key] = props.fill[field.key]!
+  const values: { [key: string]: JsonValue } = Object.fromEntries(fields.filter((field) => field.component === 'Toggle').map((field) => [field.key, false]))
+  for (const field of fields) if (field.props?.default !== undefined) values[field.key] = field.props.default
+  for (const field of fields) if (props.fill?.[field.key] !== undefined) values[field.key] = props.fill[field.key]!
   return values
 }
 
-const input = () => recordInput(props.schema.form, form, props.record)
-useFormSync(props.schema.resource, props.record?.id ?? null, props.schema.form, form, input, props.record?.values ?? null)
+const input = () => recordInput(fields, form, props.record)
+useFormSync(props.schema.resource, props.record?.id ?? null, fields, form, input, props.record?.values ?? null)
 
 const section = useTemplateRef<HTMLElement>('section')
 /** The first invalid field may be out of view (a long form, a dialog): bring it in and put the cursor there. */
@@ -93,7 +95,7 @@ async function save() {
     <RecordActions v-if="!heading && record && !trashed && actions.length" :schema="schema" :record="record" :names="actions" />
     <!-- The whole form is disabled when the record can't be changed. -->
     <fieldset class="panel-fieldset" :disabled="!canEdit">
-      <FormFields :fields="schema.form" :form="form" />
+      <FormFields :fields="fields" :form="form" />
     </fieldset>
     <p class="panel-actions">
       <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save"><ButtonLabel icon="save" :label="t('Save')" /></button>
