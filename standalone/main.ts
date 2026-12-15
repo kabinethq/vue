@@ -14,14 +14,9 @@ interface PageConfig {
   path?: string
   locale?: string
   loginNote?: string
-  /** More runtime plugins: folders with a `plugin.json`, relative to the page. */
+  /** Runtime plugins (a language, a theme…): folders with a `plugin.json`, relative to the page. */
   plugins?: string[]
 }
-
-// The language packs and themes that come with the panel, next to this file.
-const BUILT_IN = ['uk', 'ledger']
-// Through a variable: Vite rewrites `new URL(…, import.meta.url)` as an asset of the build, and these folders aren't.
-const here = import.meta.url
 
 const element = document.getElementById('kabinet')
 const config: PageConfig = element ? JSON.parse(element.textContent || '{}') : {}
@@ -36,5 +31,5 @@ createKabinet({
   realtime: [pusher(), centrifugo()],
   // Any Lucide icon the backend names, each its own small file, fetched when first drawn.
   iconLoader: async name => (await icons[name]?.())?.default,
-  plugins: await loadPlugins([...BUILT_IN.map(name => new URL(`plugins/${name}/`, here).href), ...config.plugins ?? []]),
+  plugins: await loadPlugins(config.plugins ?? []),
 }).mount('#app')

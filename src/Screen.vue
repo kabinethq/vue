@@ -6,7 +6,7 @@ import { t } from './i18n'
 import { computed, provide, ref, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { api, user, type ActionSchema, type Block, type FormMode, type Key, type PanelSchema, type Via } from './api'
-import { dialogMode, RouterKey, type Fill, type Router } from './router'
+import { dialogMode, formPath, RouterKey, type Fill, type FormTarget, type Router } from './router'
 import Blocks from './Blocks.vue'
 import RecordPage from './RecordPage.vue'
 import PageActions from './PageActions.vue'
@@ -48,7 +48,10 @@ watch([() => user.value?.id, () => route.value.path], () => {
   if (!user.value) return
   if (page) loadScreen(() => api.page(page), (found) => (screen.value = { label: found.title ?? found.label, blocks: found.layout, page, actions: found.actions }))
   else if (resource) {
-    loadScreen(() => api.schema(resource), (schema) => (screen.value = form ? { schema, ...form } : { label: schema.title ?? schema.label, blocks: schema.pages.index }))
+    loadScreen(() => api.schema(resource), (schema) => {
+      if (form?.view && !viewable(schema, form)) return void props.router.go(formPath({ ...form, view: false }), { replace: true })
+      screen.value = form ? { schema, ...form } : { label: schema.title ?? schema.label, blocks: schema.pages.index }
+    })
   }
 }, { immediate: true })
 
@@ -60,8 +63,13 @@ watch([() => user.value?.id, () => route.value.overlay?.resource, () => route.va
   const target = route.value.overlay
   overlayFailure.value = ''
   if (!user.value || !target) return void (overlay.value = null)
-  loadOverlay(() => api.schema(target.resource), (schema) => (overlay.value = { schema, ...target }))
+  loadOverlay(() => api.schema(target.resource), (schema) => (overlay.value = { schema, ...target, view: viewable(schema, target) }))
 }, { immediate: true })
+
+/** A record's link opens its view page; a resource with none (no infolist) has only its form to show. */
+function viewable(schema: PanelSchema, target: FormTarget) {
+  return !!target.view && (target.page !== undefined || schema.infolist !== undefined)
+}
 
 /** Under bar headings an index's lone table carries the title as its card's bar; the h1 stays for screen readers. */
 const titled = computed(() => {
