@@ -14,12 +14,13 @@ import CheckboxList from './components/CheckboxList.vue'
 import Password from './components/Password.vue'
 import FileInput from './components/FileInput.vue'
 import KeyValue from './components/KeyValue.vue'
+import KeyValueInput from './components/KeyValueInput.vue'
 import FileUpload from './components/FileUpload.vue'
 import ImageUpload from './components/ImageUpload.vue'
 import Repeater from './components/Repeater.vue'
 import Builder from './components/Builder.vue'
 
-const builtins = { TextInput, MarkdownEditor, RichEditor, CodeEditor, NumberInput, DatePicker, DateTimePicker, Toggle, CheckboxList, Password, FileInput, KeyValue, FileUpload, ImageUpload, Repeater, Builder }
+const builtins = { TextInput, MarkdownEditor, RichEditor, CodeEditor, NumberInput, DatePicker, DateTimePicker, Toggle, CheckboxList, KeyValueInput, Password, FileInput, KeyValue, FileUpload, ImageUpload, Repeater, Builder }
 
 /**
  * Creates the panel app. The panel's own components are Vapor; the standard widgets come from

@@ -189,6 +189,12 @@
   /* A label that wraps must not squeeze its box. */
   .panel-checkbox-list .panel-checkbox { flex-shrink: 0; }
   .panel-toggle { grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
+  .panel-key-value :is([data-part='head'], [data-part='row']) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: center;
+  }
+  .panel-key-value [data-part='head'] { padding-right: 80px; font-size: 0.85rem; color: var(--panel-muted); }
+  .panel-key-value [data-part='rows'] { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .panel-key-value [data-part='add'] { justify-self: start; }
   .panel-repeater [data-part='rows'] { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .panel-repeater [data-part='row'] {
     display: grid; gap: var(--panel-gap); padding: 12px; border: 1px solid var(--panel-border); border-radius: var(--panel-radius);
