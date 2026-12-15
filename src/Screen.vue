@@ -5,7 +5,7 @@
 import { t } from './i18n'
 import { computed, provide, ref, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
-import { api, user, type ActionSchema, type Block, type FormMode, type Key, type PanelSchema } from './api'
+import { api, user, type ActionSchema, type Block, type FormMode, type Key, type PanelSchema, type Via } from './api'
 import { dialogMode, RouterKey, type Fill, type Router } from './router'
 import Blocks from './Blocks.vue'
 import RecordPage from './RecordPage.vue'
@@ -18,10 +18,10 @@ provide(RouterKey, props.router)
 const route = props.router.route
 
 /** What the path shows: a tree of blocks (a custom page or a resource's index), or a form page. */
-type Shown = { label: string; blocks: Block[]; page?: string; actions?: ActionSchema[] } | { schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; page?: string }
+type Shown = { label: string; blocks: Block[]; page?: string; actions?: ActionSchema[] } | { schema: PanelSchema; id: Key | null; fill?: Fill; via?: Via; view?: boolean; page?: string }
 const screen = shallowRef<Shown | null>(null)
 /** The form open over the screen, from `?form=`. */
-const overlay = shallowRef<{ schema: PanelSchema; id: Key | null; fill?: Fill; view?: boolean; mode?: FormMode } | null>(null)
+const overlay = shallowRef<{ schema: PanelSchema; id: Key | null; fill?: Fill; via?: Via; view?: boolean; mode?: FormMode } | null>(null)
 const failure = ref('')
 /** Why the overlay's form couldn't open: shown in a dialog, so the page under it stays. */
 const overlayFailure = ref('')
@@ -79,7 +79,7 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
   <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
   <template v-else-if="screen">
     <RecordPage v-if="'schema' in screen" :key="`${screen.schema.resource}:${screen.id}:${screen.view}:${screen.page}`" :schema="screen.schema" :id="screen.id"
-      :fill="screen.fill" :view="screen.view" :page="screen.page" mode="page" />
+      :fill="screen.fill" :via="screen.via" :view="screen.view" :page="screen.page" mode="page" />
     <section v-else class="panel-page" :data-page="screen.page" :data-resource="screen.page ? undefined : route.resource"
       :data-view="screen.page ? 'page' : 'index'">
       <header v-if="screen.page && screen.actions?.length" data-part="page-header">
@@ -92,7 +92,7 @@ usePageTitle(() => (screen.value && 'label' in screen.value ? screen.value.label
   </template>
   <template v-if="router.shown.value">
     <RecordPage v-if="overlay" :key="`${overlay.schema.resource}:${overlay.id}:${overlay.view}`" :schema="overlay.schema" :id="overlay.id"
-      :fill="overlay.fill" :view="overlay.view"
+      :fill="overlay.fill" :via="overlay.via" :view="overlay.view"
       :mode="overlay.mode ?? dialogMode(overlay.schema, overlay.view)" />
     <Dialog v-else-if="overlayFailure" :title="route.overlay?.resource ?? ''" variant="modal" @close="router.closeOverlay()" v-slot="{ close }">
       <p class="panel-notice" data-state="warning">{{ overlayFailure }}</p>

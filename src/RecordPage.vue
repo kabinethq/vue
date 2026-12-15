@@ -7,7 +7,7 @@
 import { t } from './i18n'
 import { computed, onBeforeUnmount, provide, shallowRef, watch } from 'vue'
 import Dialog from './ui/Dialog.vue'
-import { api, revisions, type FormMode, type Key, type PanelSchema, type Record } from './api'
+import { api, revisions, type FormMode, type Key, type PanelSchema, type Record, type Via } from './api'
 import { DraftKey, formPath, resourcePath, useRouter, type Draft, type Fill } from './router'
 import { flash, RecordNoticeKey, type Notice } from './useActions'
 import { usePageTitle } from './pageTitle'
@@ -16,7 +16,7 @@ import { headings } from './look'
 
 /** `view`: the record's view page (an infolist) instead of its form. */
 /** `page`: one of the resource's `pages.record`, a view page of its own. */
-const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; mode: FormMode; view?: boolean; page?: string }>()
+const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; via?: Via; mode: FormMode; view?: boolean; page?: string }>()
 
 const record = shallowRef<Record | null>(null)
 const version = shallowRef(0)
@@ -46,7 +46,7 @@ onBeforeUnmount(() => {
   if (props.mode !== 'page' && !router.shown.value && router.route.value.overlay) router.entry.draft = draft.values?.()
 })
 const openAsPage = () =>
-  router.openAsPage(formPath({ resource: props.schema.resource, id: props.id, fill: props.fill, view: props.view }), draft.values?.())
+  router.openAsPage(formPath({ resource: props.schema.resource, id: props.id, fill: props.fill, via: props.via, view: props.view }), draft.values?.())
 
 // A record page closes to its record; a view or form page, to the list.
 const close = () => {
@@ -62,6 +62,7 @@ const context = computed<RecordContext>(() => ({
   record: record.value,
   version: version.value,
   fill: props.fill,
+  via: props.via,
   // An edit keeps the saved record, its new `_version` with it (it reloads through `revisions` too); a create
   // turns into the new record's edit form.
   saved: (saved) => {

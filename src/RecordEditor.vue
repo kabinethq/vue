@@ -9,11 +9,11 @@ import { useForm } from './renderer/useForm'
 import FormFields from './FormFields.vue'
 import RecordDeletion from './RecordDeletion.vue'
 import RecordActions from './RecordActions.vue'
-import { api, FormRecordKey, Stale, type Invalid, type Record, type Values } from './api'
+import { api, FormRecordKey, Stale, type Invalid, type Record, type Values, type Via } from './api'
 import { recordInput, useFormSync } from './recordForm'
 import { DraftKey, useRouter, type Fill } from './router'
 
-const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; placed?: string[]; heading?: string; headActions?: string[] }>()
+const props = defineProps<{ schema: ResourceSchema; record: Record | null; fill?: Fill; via?: Via; placed?: string[]; heading?: string; headActions?: string[] }>()
 const emit = defineEmits<{ saved: [Record]; close: [] }>()
 /** The record's own fields, when they depend on it, else the resource's. */
 const fields = props.record?.form ?? props.schema.form
@@ -68,7 +68,7 @@ async function save() {
   try {
     const saved = props.record
       ? await api.update(props.schema.resource, props.record.id, input(), props.record.version)
-      : await api.create(props.schema.resource, input())
+      : await api.create(props.schema.resource, input(), props.via)
     for (const key of Object.keys(form.errors)) delete form.errors[key]
     done.value = true
     emit('saved', saved)

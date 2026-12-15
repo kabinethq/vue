@@ -5,7 +5,7 @@
 import { headings } from './look'
 import { inject, provide, reactive, watchEffect } from 'vue'
 import Tabs from './ui/Tabs.vue'
-import { api, type Block, type PanelSchema, type Record, type TableBlock } from './api'
+import { api, type Block, type PanelSchema, type Record, type TableBlock, type Via } from './api'
 import type { Fill } from './router'
 import ResourceTable from './ResourceTable.vue'
 import RecordEditor from './RecordEditor.vue'
@@ -20,6 +20,8 @@ export type RecordContext = {
   version: number
   /** A new record's starting values from the URL. */
   fill?: Fill
+  /** The relation manager a new record is made in. */
+  via?: Via
   saved: (record: Record) => void
   close: () => void
   /** Opens the record's form, shown as its view is. */
@@ -116,7 +118,7 @@ watchEffect(() => {
       :description="block.type === 'section' ? block.description : undefined" />
 
     <RecordEditor v-else-if="block.type === 'form' && context" :key="context.version" :heading="block === blocks[0] ? context.heading : undefined" :head-actions="block === blocks[0] ? context.headActions : undefined" :schema="context.schema"
-      :record="context.record" :fill="context.fill" :placed="context.placed" @saved="context.saved" @close="context.close" />
+      :record="context.record" :fill="context.fill" :via="context.via" :placed="context.placed" @saved="context.saved" @close="context.close" />
 
     <RecordView v-else-if="block.type === 'infolist' && context?.record" :heading="block === blocks[0] ? context.heading : undefined" :head-actions="block === blocks[0] ? context.headActions : undefined" :schema="context.schema" :record="context.record" :placed="context.placed"
       @close="context.close" @edit="context.edit" />

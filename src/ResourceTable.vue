@@ -16,7 +16,7 @@ import Popover from './ui/Popover.vue'
 import type { FieldSchema } from './renderer/protocol'
 import type { JsonValue } from './renderer/protocol'
 import {
-  api, fileUrl, revisions, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
+  api, fileUrl, revisions, viaQuery, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
   type Record, type Run, type TableBlock,
 } from './api'
 import { applicable } from './renderer/expr'
@@ -94,6 +94,7 @@ if (props.master && !props.master.section) api.schema(props.master.table.resourc
 const relation = props.block.relation && props.recordKey !== undefined && props.owner
   ? { ...props.block.relation, resource: props.owner.resource, record: props.recordKey }
   : undefined
+const via = relation ? { resource: relation.resource, record: relation.record, relation: relation.name } : undefined
 
 /** A many-to-many relation links and unlinks records of the page's record, if the user may update it. */
 const linking = relation?.kind === 'many_to_many' && props.owner?.canUpdate ? relation : undefined
@@ -166,11 +167,7 @@ const query = computed(() => {
   for (const [param, value] of Object.entries(filters)) if (value !== '') params.set(param, value)
   for (const [key, value] of Object.entries(fixed)) setFixed(params, `filter[${key}]`, value)
   if (link) params.set(`filter[${link.filter}]`, masterKey.value!)
-  if (relation) {
-    params.set('via[resource]', relation.resource)
-    params.set('via[record]', relation.record)
-    params.set('via[relation]', relation.name)
-  }
+  if (via) for (const [param, value] of viaQuery(via)) params.set(param, value)
   return params.toString()
 })
 
@@ -570,8 +567,9 @@ function bulkDisabled(action: ActionSchema) {
   return !rows.value.some((record) => selected.value.has(record.id) && record.can.delete)
 }
 
-/** "+ New" makes a record of the relation: a has-many one gets its foreign key; a many-to-many one is attached instead. */
-const creates = props.schema.can.create && (!relation || !!relation.foreign_key)
+/** "+ New" makes a record of a has-many (or morph-many) relation, which the server ties to the page's record; a
+ * many-to-many one is attached instead. */
+const creates = props.schema.can.create && relation?.kind !== 'many_to_many'
 const toAttach = ref<Key | null>(null)
 
 async function attach() {
@@ -727,7 +725,7 @@ const openId = computed(() => {
       <h2 data-part="heading">{{ heading }}</h2>
       <span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
         <ActionButtons :actions="cardButtons" @run="runStandalone" />
-        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
+        <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form, via)">
           <ButtonLabel icon="plus" :label="t('New')" />
         </button>
       </span>
@@ -763,7 +761,7 @@ const openId = computed(() => {
         </template>
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
             <ActionButtons :actions="cardButtons" @run="runStandalone" />
-            <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form)">
+            <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form, via)">
               <ButtonLabel icon="plus" :label="t('New')" />
             </button>
           </span></template>

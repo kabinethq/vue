@@ -10,6 +10,7 @@
 //   ?view={r}&record={id}            a modal / drawer view page
 //   &as=modal|drawer                 how that dialog shows when not as its resource's `open`
 //   &fill[{key}]={value}             a create form's starting values (a relation manager's parent)
+//   &via[resource|record|relation]   the relation manager a create form makes its record in
 //   ?select[{block}]={key}           the row selected in a page's master table (master-detail)
 //   ?page&per_page&sort&search&filter[…]   the index table's list state (a resource's own index page only)
 //
@@ -19,12 +20,13 @@
 // may keep several (page tabs), each screen under its own (`useRouter`). Only the one shown (`shown`) is in the
 // address bar; every history entry names its router, so Back to another one's entry shows that one.
 import { computed, inject, markRaw, reactive, shallowReactive, shallowRef, type InjectionKey } from 'vue'
-import type { FormMode, Key, PanelSchema, Values } from './api'
+import { viaQuery, type FormMode, type Key, type PanelSchema, type Values, type Via } from './api'
 
-/** A create (`id: null`) or edit form of a resource; `fill` seeds a create form's fields. With `view`,
+/** A create (`id: null`) or edit form of a resource; `fill` seeds a create form's fields, `via` names the relation
+ * it creates in. With `view`,
  * the record's view page instead of its form, or (`page`) one of its `pages.record`. `mode`: how it shows, when
  * not as its resource's `open.form`. */
-export type FormTarget = { resource: string; id: Key | null; fill?: Fill; view?: boolean; page?: string; mode?: FormMode }
+export type FormTarget = { resource: string; id: Key | null; fill?: Fill; via?: Via; view?: boolean; page?: string; mode?: FormMode }
 export type Fill = { [key: string]: string }
 export type Route = {
   path: string
@@ -61,13 +63,15 @@ function parse(url: string): Route {
     const block = /^select\[(.+)\]$/.exec(param)?.[1]
     if (block) route.select[block] = value
   }
+  const [viaResource, viaRecord, viaRelation] = ['resource', 'record', 'relation'].map((part) => query.get(`via[${part}]`))
+  const via = viaResource && viaRecord && viaRelation ? { resource: viaResource, record: viaRecord, relation: viaRelation } : undefined
   const overlay = query.get('form')
   const viewed = query.get('view')
   const as = query.get('as')
   const mode = as === 'modal' || as === 'drawer' ? as : undefined
-  if (overlay) route.overlay = { resource: overlay, id: query.get('record'), fill, mode }
+  if (overlay) route.overlay = { resource: overlay, id: query.get('record'), fill, via, mode }
   else if (viewed) route.overlay = { resource: viewed, id: query.get('record'), view: true, mode }
-  else if (route.form) route.form.fill = fill
+  else if (route.form) Object.assign(route.form, { fill, via })
   return route
 }
 
@@ -82,14 +86,15 @@ const address = () => {
 export const href = (url: string) => (url.startsWith('/') ? basePath + url : url)
 const pathOf = (url: string) => new URL(url, location.origin).pathname
 const isListParam = (param: string) => ['page', 'per_page', 'sort', 'search'].includes(param) || param.startsWith('filter[')
-const fillQuery = (fill: Fill = {}) => new URLSearchParams(Object.entries(fill).map(([key, value]) => [`fill[${key}]`, value]))
+const fillQuery = (fill: Fill = {}, via?: Via) =>
+  new URLSearchParams([...Object.entries(fill).map(([key, value]) => [`fill[${key}]`, value]), ...(via ? viaQuery(via) : [])])
 
 export const resourcePath = (resource: string) => `/resources/${encodeURIComponent(resource)}`
-/** A form as its own page; `fill` rides along, so "Open as page" keeps it. */
-export function formPath({ resource, id, fill, view, page }: FormTarget) {
+/** A form as its own page; `fill` and `via` ride along, so "Open as page" keeps them. */
+export function formPath({ resource, id, fill, via, view, page }: FormTarget) {
   if (view) return `${resourcePath(resource)}/${encodeURIComponent(id!)}${page ? `/${encodeURIComponent(page)}` : ''}`
   const path = `${resourcePath(resource)}/${id === null ? 'create' : `${encodeURIComponent(id)}/edit`}`
-  const query = fillQuery(fill).toString()
+  const query = fillQuery(fill, via).toString()
   return query ? `${path}?${query}` : path
 }
 
@@ -179,8 +184,8 @@ export class Router {
   }
 
   /** `mode`: how it shows, over the resource's `open.form` (a table's own, or the view's it's edited from). */
-  openForm(schema: PanelSchema, id: Key | null, fill?: Fill, mode?: FormMode) {
-    return this.open(schema, { resource: schema.resource, id, fill, mode })
+  openForm(schema: PanelSchema, id: Key | null, fill?: Fill, mode?: FormMode, via?: Via) {
+    return this.open(schema, { resource: schema.resource, id, fill, via, mode })
   }
 
   /** Opens a record: its view page, if the resource has one, else its form. */
@@ -265,12 +270,12 @@ export class Router {
     return query.size ? `${path}?${query.toString().replace(/%5B/g, '[').replace(/%5D/g, ']')}` : path
   }
 
-  private overlayUrl({ resource, id, fill, view, mode }: FormTarget) {
+  private overlayUrl({ resource, id, fill, via, view, mode }: FormTarget) {
     const query = this.pageQuery()
     query.set(view ? 'view' : 'form', resource)
     if (id !== null) query.set('record', id)
     if (mode) query.set('as', mode)
-    for (const [param, value] of fillQuery(fill)) query.set(param, value)
+    for (const [param, value] of fillQuery(fill, via)) query.set(param, value)
     return this.withQuery(query)
   }
 
