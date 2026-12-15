@@ -395,9 +395,12 @@ A plugin adds to the panel itself, not to a schema: `createKabinet({ plugins: [t
 - `install(app)`: runs once on the Vue app, as a Vue plugin's would;
 - `layout.main`: a component for the main area instead of its one screen (page tabs show a screen per tab);
 - `components`: components a schema may name, as `createKabinet({ components })` takes them (a field editor such as
-  `@kabinet/tinymce`'s `kabinet/TinyMce`); the app's own `components` and `overrides` win over them;
+  `@kabinet/tinymce`'s `kabinet/TinyMce`, or a page's `component` block, which gets the block's `props`); the app's own `components` and `overrides` win over them;
 - `icons`: icons it adds to the registry, as `createKabinet({ icons })` takes them;
 - `themes`: [themes](#themes) it offers, as `createKabinet({ themes })` takes them;
+- `filePicker`: the dialog `pickFile(kind)` shows (a file library): it gets `kind` (`image` or `file`) and emits `pick`
+  with `{ url, name }`, or `close`. An editor offers a "browse" button only when a plugin has one (`canPickFiles()`);
+  `@kabinet/tinymce` does in its link and image dialogs. The last plugin with one wins;
 - `zones`: components for named places of the shell. `header.start`: right after the name, taking the free width
   of the header (page tabs put their strip there). `table.cell`: in each cell of a resource's table, after its
   value; the component gets `schema`, `column` and `record` (a badge, a copy button, a preview).

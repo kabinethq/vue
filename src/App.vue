@@ -21,6 +21,7 @@ import { flash } from './useActions'
 import { look, switcher, switchLook, useTheme } from './theme'
 import { useButtons } from './buttons'
 import { setPanelZone } from './display'
+import { filePicker, picking, type PickedFile } from './filePicker'
 import { setLocale } from './i18n'
 import { chooseTheme, picker, theme, themes, useThemeSettings } from './themes'
 import { headings, sentHeadings } from './look'
@@ -215,6 +216,8 @@ onBeforeUnmount(() => {
     </main>
     <EffectModal />
     <LeaveDialog v-if="leaving" :answer="leaving.answer" />
+    <component :is="filePicker" v-if="filePicker && picking" :kind="picking.kind"
+      @pick="(file: PickedFile) => picking?.answer(file)" @close="picking?.answer(null)" />
     <p class="panel-toast" role="status" data-part="flash" :data-state="flash ? 'open' : 'closed'">{{ flash }}</p>
   </div>
 </template>

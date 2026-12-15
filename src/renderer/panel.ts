@@ -47,6 +47,9 @@ export interface KabinetPlugin {
   zones?: { [name in Zone]?: Component }
   /** Components the backend may name in a schema, as the app's `components` (a field editor: `kabinet/TinyMce`). */
   components?: Registry
+  /** The dialog `pickFile` shows (a file library): gets `kind`, emits `pick` with `{ url, name }` or `close`. The
+   * last plugin with one wins. */
+  filePicker?: Component
   /** Icons the plugin draws or the backend may name for it, as the app's `icons`. */
   icons?: IconData[]
   /** Themes it offers, as the app's `themes` (a runtime plugin with only styles is one). */

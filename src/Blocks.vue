@@ -12,6 +12,7 @@ import RecordEditor from './RecordEditor.vue'
 import RecordActions from './RecordActions.vue'
 import RecordView from './RecordView.vue'
 import MetricCard from './MetricCard.vue'
+import { RegistryKey } from './renderer/panel'
 
 /** The resource page's record: `null` while creating. `version` remounts the form on a reload. */
 export type RecordContext = {
@@ -35,6 +36,8 @@ export type RecordContext = {
 }
 
 const props = defineProps<{ blocks: Block[]; context?: RecordContext }>()
+/** A `component` block's: only registered components, as a field's. */
+const registry = inject(RegistryKey)
 
 // A master and its details may sit anywhere on the page (another section, grid cell or tab), so every
 // level sees the root's tree, not just its own children.
@@ -127,5 +130,8 @@ watchEffect(() => {
       :record="context.record" :names="block.names" />
 
     <MetricCard v-else-if="block.type === 'metric'" :block="block" />
+
+    <component :is="registry?.[block.component]" v-else-if="block.type === 'component' && registry?.[block.component]"
+      v-bind="block.props ?? {}" />
   </template>
 </template>
