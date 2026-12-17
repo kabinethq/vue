@@ -43,8 +43,6 @@
     "temporal-polyfill-lite": "1.0.3"
   },
   "devDependencies": {
-    "@kabinet/realtime-centrifugo": "workspace:*",
-    "@kabinet/realtime-pusher": "workspace:*",
     "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",
     "vite": "8.4.1",

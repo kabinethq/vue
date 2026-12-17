@@ -30,7 +30,7 @@ const builtins = { TextInput, MarkdownEditor, RichEditor, CodeEditor, NumberInpu
 export function createPanel(root: VaporComponent, options: PanelOptions = {}, rootProps?: Record<string, unknown>) {
   const app = createVaporApp(root, rootProps).use(vaporInteropPlugin)
   app.provide(RegistryKey, createRegistry(builtins, options))
-  app.provide(RealtimeKey, options.realtime ?? [])
+  app.provide(RealtimeKey, [...options.realtime ?? [], ...(options.plugins ?? []).flatMap(plugin => plugin.realtime ?? [])])
   app.provide(LoginNoteKey, options.loginNote ?? '')
   app.provide(PluginsKey, options.plugins ?? [])
   registerIcons(options.icons ?? [])

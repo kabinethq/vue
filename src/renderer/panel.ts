@@ -50,6 +50,8 @@ export interface KabinetPlugin {
   /** The dialog `pickFile` shows (a file library): gets `kind`, emits `pick` with `{ url, name }` or `close`. The
    * last plugin with one wins. */
   filePicker?: Component
+  /** Clients of realtime transports, as the app's `realtime`: the prebuilt panel has none of its own. */
+  realtime?: RealtimeTransport[]
   /** Icons the plugin draws or the backend may name for it, as the app's `icons`. */
   icons?: IconData[]
   /** Themes it offers, as the app's `themes` (a runtime plugin with only styles is one). */

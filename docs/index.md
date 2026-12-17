@@ -80,8 +80,8 @@ brings its own icons in `icons`; `registerIcons()` and the `Icon` component are 
 
 ## The prebuilt panel
 
-The package also ships the panel built (`dist/`): every Lucide icon (each loaded when first drawn), the
-Select components, both realtime clients, the Ukrainian language pack and the Ledger theme. A backend serves it
+The package also ships the panel built (`dist/`): every Lucide icon (each loaded when first drawn), and the
+Select components. Realtime clients, languages and themes are runtime plugins it loads when installed. A backend serves it
 without a build of yours: `kabinet/laravel` does with its `path` or `domain` setting. Any server can, with a page
 like this, the files from `dist/` (or `https://cdn.jsdelivr.net/npm/@kabinet/vue@0.2.1/dist/`):
 
@@ -107,6 +107,10 @@ import { centrifugo } from '@kabinet/realtime-centrifugo'  // Centrifugo (centri
 
 createKabinet({ realtime: [pusher(), centrifugo()] }).mount('#app')
 ```
+
+The prebuilt panel has neither: install the one for your backend as a runtime plugin, and a page without realtime
+loads no client at all. On Laravel: `php artisan kabinet:plugin install @kabinet/realtime-pusher` (or
+`@kabinet/realtime-centrifugo`). A plugin of your own brings a transport the same way, in `realtime`.
 
 - No client registered for the backend's transport, or a backend without realtime — the panel only polls
   (and warns in the console during development).

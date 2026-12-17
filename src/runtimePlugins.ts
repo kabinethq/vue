@@ -16,7 +16,7 @@ interface PluginManifest {
   name: string
   /** A theme's name in the user's menu; `name` when absent. */
   label?: string
-  /** The exact Vue it was compiled for: compiled Vapor templates call Vue's internal helpers. */
+  /** The exact Vue it was compiled for: compiled Vapor templates call Vue's internal helpers. None without templates. */
   vue?: string
   module?: { file: string; integrity?: string }
   styles?: { file: string; integrity?: string }[]
@@ -59,7 +59,8 @@ async function load(folder: URL): Promise<KabinetPlugin> {
   if (!manifest.module && manifest.messages) return { messages: await messages(manifest.messages, at) }
   // No code, so no Vue to match: a theme's files load only once it is chosen (`themes.ts`).
   if (!manifest.module) return { themes: [{ name: manifest.name, label: manifest.label ?? manifest.name, styles, defaults: manifest.defaults }] }
-  if (!sameVue(manifest.vue ?? '', vue.version)) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
+  // A module with no templates (a realtime transport) names no Vue.
+  if (manifest.vue !== undefined && !sameVue(manifest.vue, vue.version)) throw new Error(`built for Vue ${manifest.vue}, the panel has ${vue.version}`)
   document.head.append(...styles.map(style => stylesheet(style.href, style.integrity)))
   const module = at(manifest.module.file)
   if (manifest.module.integrity) addImportMap({ integrity: { [module]: manifest.module.integrity } })
