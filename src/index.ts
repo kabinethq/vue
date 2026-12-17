@@ -13,6 +13,7 @@ export { useComponent, FieldKeyKey, FormErrorsKey, type KabinetPlugin, type Pane
 // For custom components and pages: the panel's reactive state over the @kabinet/api client, which they import
 // from @kabinet/api itself (`api`, the errors, the `Protocol` types).
 export { user, revisions, FormRecordKey } from './api'
+export { useChannel } from './realtime'
 export { usePageTitle } from './pageTitle'
 // An editor's "browse" button: the file a plugin's picker gives.
 export { pickFile, canPickFiles, type FileKind, type PickedFile } from './filePicker'

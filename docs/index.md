@@ -119,7 +119,25 @@ loads no client at all. On Laravel: `php artisan kabinet:plugin install @kabinet
 - Each client authorizes at the endpoint the bootstrap names, with the session cookie, the CSRF token and the
   protocol header.
 
-A client of your own (say, to replace one of these) is an object with the transport's name and a `connect` function:
+### Listening on a channel of your own
+
+A custom page listens to a backend channel with `useChannel`, over the panel's one connection. The backend decides
+who may join (Laravel: `Broadcast::channel('orders.{id}', …)`). It returns whether the subscription is up: poll
+meanwhile, since without a realtime server it never is.
+
+```ts
+import { useChannel } from '@kabinet/vue'
+
+const live = useChannel(() => `orders.${props.id}`, { event: 'order.shipped', message: reload })
+```
+
+The channel may be a getter: when it changes, the page leaves the old one. `null` listens to none. Without `event`,
+every event of the channel arrives (the name is the handler's second argument).
+
+### A client of your own
+
+A client (say, to replace one of these) is an object with the transport's name and a `connect` function that opens
+the page's one connection:
 
 ```ts
 import type { RealtimeTransport } from '@kabinet/api'
@@ -127,11 +145,17 @@ import type { RealtimeTransport } from '@kabinet/api'
 const mine: RealtimeTransport = {
   name: 'pusher',
   // config: the bootstrap's `realtime` plus `headers` for the auth endpoint
-  connect(config, onEvent, onLive) {
-    // onEvent(): each `config.event` on `config.channel`
-    // onLive(true) once subscribed, onLive(false) when the connection drops — the panel polls meanwhile
-    const socket = openMySocket(config, onEvent, onLive)
-    return () => socket.close()  // called when the panel unmounts
+  connect(config) {
+    const socket = openMySocket(config)
+    return {
+      // channel: the logical name (`orders.42`); map it as your server names private channels
+      subscribe(channel, { event, message, live }) {
+        // message(data, event) for each event (only `event` when given); live(true) once subscribed,
+        // live(false) when the subscription drops — the panel polls meanwhile
+        return socket.listen(channel, event, message, live) // returns the unsubscribe function
+      },
+      disconnect: () => socket.close(), // when the last subscription leaves
+    }
   },
 }
 ```

@@ -4,14 +4,13 @@
 // subscription comes up the list is read once, so what came while it was down isn't missed. The list opens in a Reka `Popover` (rendered into <body>): Escape,
 // an outside click and focus return come with it.
 import { t } from './i18n'
-import { inject, onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import Popover from './ui/Popover.vue'
-import { api, authHeaders, type Notification, type NotificationsConfig } from './api'
+import { api, type Notification, type NotificationsConfig } from './api'
 import { moment } from './display'
-import { RealtimeKey } from './realtime'
+import { useChannel } from './realtime'
 
 const props = defineProps<{ config: NotificationsConfig }>()
-const transports = inject(RealtimeKey, [])
 const list = ref<Notification[]>([])
 const unread = ref(0)
 
@@ -29,30 +28,15 @@ function poll(on: boolean) {
   timer = on ? setInterval(refresh, props.config.poll * 1000) : undefined
 }
 
-function live(isLive: boolean) {
+const live = useChannel(() => props.config.realtime?.channel, { event: props.config.realtime?.event, message: refresh })
+watch(live, (isLive) => {
   poll(!isLive)
   if (isLive) refresh()
-}
-
-/** Connects the registered client of the bootstrap's transport; `undefined` when there is none to connect. */
-function listen({ realtime }: NotificationsConfig) {
-  if (!realtime) return undefined
-  const transport = transports.find((candidate) => candidate.name === realtime.transport)
-  if (!transport) {
-    if (import.meta.env.DEV) console.warn(`No realtime client for "${realtime.transport}": notifications are polled.`)
-    return undefined
-  }
-  return transport.connect({ ...realtime, headers: authHeaders() }, refresh, live)
-}
+})
 
 poll(true)
-const disconnect = listen(props.config)
 refresh()
-
-onUnmounted(() => {
-  poll(false)
-  disconnect?.()
-})
+onUnmounted(() => poll(false))
 
 async function read(notification: Notification) {
   if (notification.read_at) return

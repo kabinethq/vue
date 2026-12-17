@@ -14,6 +14,7 @@ import { showPageIn } from './navOpen'
 import { PluginsKey } from './renderer/panel'
 import LoginForm from './LoginForm.vue'
 import NotificationBell from './NotificationBell.vue'
+import { realtimeConfig } from './realtime'
 import Screen from './Screen.vue'
 import EffectModal from './EffectModal.vue'
 import GlobalSearch from './GlobalSearch.vue'
@@ -58,9 +59,11 @@ watch(user, async (now, before) => {
   if (now?.id === before?.id) return
   entries.value = []
   notifications.value = null
+  realtimeConfig.value = null
   if (!now) return
   const boot = await api.bootstrap()
   entries.value = boot.menu
+  realtimeConfig.value = boot.notifications?.realtime ?? null
   notifications.value = boot.notifications
   brand.value = boot.brand ?? {}
   pluginOptions.value = boot.plugins ?? {}
