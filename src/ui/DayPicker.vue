@@ -11,7 +11,7 @@ import { loadTemporal, temporalReady } from '../temporal'
 import CalendarIcon from './CalendarIcon.vue'
 
 const model = defineModel<string | null>()
-const props = defineProps<{ time?: boolean; id?: string; readonly?: boolean; invalid?: boolean; describedby?: string }>()
+const props = defineProps<{ time?: boolean; week?: boolean; id?: string; readonly?: boolean; invalid?: boolean; describedby?: string }>()
 loadTemporal()
 
 const value = () => (model.value ? (props.time ? Temporal.PlainDateTime : Temporal.PlainDate).from(model.value) : null)
@@ -22,14 +22,14 @@ const set = (next: unknown) => {
 
 <template>
   <DatePickerRoot v-if="temporalReady" :id="id" :model-value="value()" :locale="locale" :hour-cycle="24"
-    :granularity="time ? 'minute' : 'day'" :readonly="readonly" @update:model-value="set">
+    :granularity="time ? 'minute' : 'day'" :readonly="readonly" :week-starts-on="week ? 1 : undefined" @update:model-value="set">
     <DatePickerField v-slot="{ segments }" class="panel-date" data-part="control" :data-state="invalid ? 'invalid' : undefined"
       :aria-describedby="describedby">
       <DatePickerInput v-for="(item, index) in segments" :key="item.part === 'literal' ? index : item.part" :part="item.part"
         :data-part="item.part === 'literal' ? 'literal' : 'segment'">{{ item.value }}</DatePickerInput>
       <DatePickerTrigger v-if="!readonly" data-part="open" :aria-label="t('Open calendar')"><CalendarIcon /></DatePickerTrigger>
     </DatePickerField>
-    <DatePickerContent class="panel-popup panel-calendar" data-single align="end" :side-offset="4" :collision-padding="8">
+    <DatePickerContent class="panel-popup panel-calendar" data-single :data-week="week || undefined" align="end" :side-offset="4" :collision-padding="8">
       <DatePickerCalendar v-slot="{ weekDays, grid }">
         <DatePickerHeader data-part="header">
           <DatePickerPrev class="panel-button" data-variant="ghost" :aria-label="t('Previous month')">‹</DatePickerPrev>

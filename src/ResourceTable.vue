@@ -20,7 +20,7 @@ import {
   type Record, type Run, type TableBlock,
 } from './api'
 import { applicable } from './renderer/expr'
-import { addDays, date, dayOf, display, linkOf, number } from './display'
+import { addDays, date, dayOf, display, linkOf, mondayOf, number } from './display'
 import CustomCell from './CustomCell.vue'
 import CellEdit from './CellEdit.vue'
 import ValueLink from './ValueLink.vue'
@@ -678,6 +678,11 @@ function describe(filter: FieldSchema) {
   if (filter.component === 'RangeFilter') {
     const min = filters[`filter[${filter.key}][min]`], max = filters[`filter[${filter.key}][max]`]
     return min && max ? `${min} – ${max}` : min ? `≥ ${min}` : `≤ ${max}`
+  }
+  if (filter.component === 'DateFilter') {
+    if (!filter.props?.week) return date(value)
+    const monday = mondayOf(value)
+    return `${date(monday)} – ${date(addDays(monday, 6))}`
   }
   if (filter.component === 'DateRangeFilter') {
     // The days the user picked: `before` is the day after the last one, and a moment its start.

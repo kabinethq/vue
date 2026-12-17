@@ -111,3 +111,6 @@ export function linkOf(urls: { [key: string]: { url: string; new_tab: boolean } 
   const link = urls?.[key]
   return link && /^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(link.url) ? link : undefined
 }
+
+/** The Monday of `day`'s week (`YYYY-MM-DD`), weeks running Monday to Sunday. */
+export const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7))

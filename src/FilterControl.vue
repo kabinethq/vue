@@ -6,7 +6,8 @@ import type { FieldSchema } from './renderer/protocol'
 import type { Option } from './api'
 import PanelSelect from './PanelSelect.vue'
 import RangePicker from './ui/RangePicker.vue'
-import { addDays, dayOf, fromLocalInput } from './display'
+import DayPicker from './ui/DayPicker.vue'
+import { addDays, dayOf, fromLocalInput, mondayOf } from './display'
 
 const props = defineProps<{ filter: FieldSchema; options: Option[]; values: { [param: string]: string }; id: string }>()
 const emit = defineEmits<{ set: [param: string, value: string] }>()
@@ -41,6 +42,8 @@ const presets = (): [string, string, string][] => {
     [t('Last month'), `${lastMonthEnd.slice(0, 8)}01`, lastMonthEnd],
   ]
 }
+/** One day; with `week` the day picks its week, sent as that Monday. */
+const setDay = (day?: string | null) => emit('set', param, day ? (props.filter.props?.week ? mondayOf(day) : day) : '')
 const change = (start: string, end: string) => {
   setFrom(start)
   setTo(end)
@@ -71,5 +74,9 @@ const change = (start: string, end: string) => {
   <div v-else-if="filter.component === 'DateRangeFilter'" class="panel-field">
     <label data-part="label" :for="id">{{ label }}</label>
     <RangePicker :id="id" :label="label" :from="from()" :to="to()" :presets="presets()" @change="change" />
+  </div>
+  <div v-else-if="filter.component === 'DateFilter'" class="panel-field">
+    <label data-part="label" :for="id">{{ label }}</label>
+    <DayPicker :id="id" :week="filter.props?.week" :model-value="values[param] || null" @update:model-value="setDay" />
   </div>
 </template>

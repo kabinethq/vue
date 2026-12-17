@@ -189,6 +189,8 @@
   /* A label that wraps must not squeeze its box. */
   .panel-checkbox-list .panel-checkbox { flex-shrink: 0; }
   .panel-toggle { grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; }
+  .panel-color { display: flex; gap: 8px; align-items: center; }
+  .panel-color input[type='color'] { inline-size: 48px; block-size: 32px; padding: 2px; }
   .panel-key-value :is([data-part='head'], [data-part='row']) {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: center;
   }
@@ -395,6 +397,8 @@
   .panel-calendar [data-part='day'][data-outside-view] { color: var(--panel-muted); opacity: 0.5; }
   .panel-calendar [data-part='day']:is([data-disabled], [data-unavailable]) { opacity: 0.35; cursor: default; }
   .panel-calendar [data-part='day']:is([data-highlighted], [data-selected]) { background: color-mix(in srgb, var(--panel-accent) 18%, transparent); border-radius: 0; }
+  /* A week filter picks a whole week: the picked day's row is tinted. */
+  .panel-calendar[data-week] tr:has([data-selected]) [data-part='day'] { background: color-mix(in srgb, var(--panel-accent) 18%, transparent); }
   /* A range's ends, or a single picker's day, solid; the days between tinted. */
   .panel-calendar [data-part='day']:is([data-selection-start], [data-selection-end]),
   .panel-calendar[data-single] [data-part='day'][data-selected] {
