@@ -97,7 +97,7 @@ like this, the files from `dist/` (or `https://cdn.jsdelivr.net/npm/@kabinet/vue
 ## Realtime notifications
 
 The panel polls the user's notifications. When the backend also pushes them, its bootstrap names the transport
-(`pusher` or `centrifugo`) and how to connect. The panel itself has no transport: register the clients your app
+(`pusher`, `centrifugo` or a name of your own) and how to connect. The panel itself has no transport: register the clients your app
 supports, each a small package of its own.
 
 ```ts
@@ -136,14 +136,14 @@ every event of the channel arrives (the name is the handler's second argument).
 
 ### A client of your own
 
-A client (say, to replace one of these) is an object with the transport's name and a `connect` function that opens
+A client (to replace one of these, or for another server: Ably, Mercure…) is an object with the transport's name and a `connect` function that opens
 the page's one connection:
 
 ```ts
 import type { RealtimeTransport } from '@kabinet/api'
 
 const mine: RealtimeTransport = {
-  name: 'pusher',
+  name: 'ably', // the bootstrap's `transport`
   // config: the bootstrap's `realtime` plus `headers` for the auth endpoint
   connect(config) {
     const socket = openMySocket(config)
