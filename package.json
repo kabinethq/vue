@@ -30,7 +30,7 @@
     "prepack": "pnpm build:dist"
   },
   "peerDependencies": {
-    "vue": "3.6.0-rc.19"
+    "vue": "3.6.0-rc.20"
   },
   "dependencies": {
     "@kabinet/api": "^0.2.19",
@@ -46,7 +46,7 @@
     "@vitejs/plugin-vue": "6.1.1",
     "typescript": "6.0.3",
     "vite": "8.4.1",
-    "vue": "3.6.0-rc.19",
+    "vue": "3.6.0-rc.20",
     "vue-tsc": "3.3.14"
   },
   "files": [
