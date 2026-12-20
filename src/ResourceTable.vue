@@ -713,7 +713,9 @@ function describe(filter: FieldSchema) {
     if (shownFrom && to) return `${shownFrom} – ${to}`
     return shownFrom ? `≥ ${shownFrom}` : `≤ ${to}`
   }
-  return options(filter).find((o) => o.value === value)?.label ?? value
+  const option = options(filter).find((o) => o.value === value)?.label
+  // A plugin's value may be a long query: the chip shows its start.
+  return option ?? (value.length > 40 ? `${value.slice(0, 40)}…` : value)
 }
 /** Narrow screens only: the toolbar's filters fold behind a button; the chips still show what is active. */
 const filtersOpen = ref(false)
@@ -770,7 +772,7 @@ const openId = computed(() => {
             <span :class="{ 'panel-sr-only': !ui.filters.label }">{{ t('Filters') }}</span><span v-if="ui.filters.count && chips.length" data-part="count">{{ chips.length }}</span>
           </template>
           <FilterControl v-for="filter in shownFilters" :key="filter.key" :filter="filter" :options="options(filter)"
-            :values="filters" :id="`${id}-menu-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+            :values="filters" :resource="schema.resource" :id="`${id}-menu-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
           <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" data-part="clear" @click="clearAll">{{ t('Clear all') }}</button>
         </Popover>
         <template v-else-if="toolbarFilters.length">
@@ -780,7 +782,7 @@ const openId = computed(() => {
           </button>
           <div :id="`${id}-filters`" data-part="filters" :data-state="filtersOpen ? 'open' : 'closed'">
             <FilterControl v-for="filter in toolbarFilters" :key="filter.key" :filter="filter" :options="options(filter)"
-              :values="filters" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
+              :values="filters" :resource="schema.resource" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
           </div>
         </template>
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
@@ -856,7 +858,7 @@ const openId = computed(() => {
                     <template #trigger>
                       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="currentColor" /></svg>
                     </template>
-                    <FilterControl :filter="inline.get(column.key)!" :options="options(inline.get(column.key)!)" :values="filters"
+                    <FilterControl :filter="inline.get(column.key)!" :options="options(inline.get(column.key)!)" :values="filters" :resource="schema.resource"
                       :id="`${id}-${inline.get(column.key)!.key}`"
                       @set="(param: string, value: string) => setFilter(inline.get(column.key)!, param, value)" />
                   </Popover>

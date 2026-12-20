@@ -8,11 +8,17 @@ import PanelSelect from './PanelSelect.vue'
 import RangePicker from './ui/RangePicker.vue'
 import DayPicker from './ui/DayPicker.vue'
 import { addDays, dayOf, fromLocalInput, mondayOf } from './display'
+import { useComponent } from './renderer/panel'
 
-const props = defineProps<{ filter: FieldSchema; options: Option[]; values: { [param: string]: string }; id: string }>()
+const props = defineProps<{ filter: FieldSchema; options: Option[]; values: { [param: string]: string }; id: string; resource: string }>()
 const emit = defineEmits<{ set: [param: string, value: string] }>()
 const label = String(props.filter.props?.label ?? props.filter.key)
 const param = `filter[${props.filter.key}]`
+// A plugin's own filter control (`->component('vendor/Query')`): it edits the filter's one text value. One this
+// bundle doesn't have falls back to a text box, so the value can still be set.
+const builtins = ['BooleanFilter', 'SelectFilter', 'TextFilter', 'RangeFilter', 'DateRangeFilter', 'DateFilter']
+const builtin = builtins.includes(props.filter.component)
+const custom = builtin ? undefined : useComponent(props.filter.component)
 const yesNo = (): Option[] => [{ value: 'true', label: t('Yes') }, { value: 'false', label: t('No') }]
 
 // A date range picks days, both shown inclusive; the query takes `from` (inclusive) and `before` (exclusive),
@@ -51,15 +57,20 @@ const change = (start: string, end: string) => {
 </script>
 
 <template>
+  <div v-if="custom" class="panel-field">
+    <label data-part="label" :for="id">{{ label }}</label>
+    <component :is="custom" v-bind="filter.props ?? {}" :id="id" :label="label" :resource="resource"
+      :model-value="values[param] ?? ''" @update:model-value="(value?: string | null) => emit('set', param, value ?? '')" />
+  </div>
   <!-- A blank filter is unset: "Any" is the select's `null`. -->
-  <div v-if="filter.component === 'BooleanFilter' || filter.component === 'SelectFilter'" class="panel-field">
+  <div v-else-if="filter.component === 'BooleanFilter' || filter.component === 'SelectFilter'" class="panel-field">
     <label data-part="label" :for="id">{{ label }}</label>
     <PanelSelect :id="id" :model-value="values[param] || null"
       :options="filter.component === 'BooleanFilter' ? yesNo() : options" :empty="filter.props?.required ? undefined : t('Any')"
       @update:model-value="(value?: string | null) => emit('set', param, value ?? '')" />
   </div>
   <!-- Free text applies on Enter or leaving the field: each keystroke would query a large list. -->
-  <div v-else-if="filter.component === 'TextFilter'" class="panel-field">
+  <div v-else-if="filter.component === 'TextFilter' || !builtin" class="panel-field">
     <label data-part="label" :for="id">{{ label }}</label>
     <input :id="id" data-part="control" type="search" :value="values[param] ?? ''"
       @change="emit('set', param, ($event.target as HTMLInputElement).value.trim())" />
