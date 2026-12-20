@@ -19,6 +19,9 @@ on('changed', (resource) => (revisions[resource] = (revisions[resource] ?? 0) + 
 /** The record a form edits (`null`: a new one), for its file fields' upload and download URLs. */
 export const FormRecordKey: InjectionKey<{ resource: string; record: Record | null }> = Symbol('form-record')
 
+/** Whose action a dialog's form runs (a resource's or a custom page's): its FileInput uploads for it. */
+export const ActionScopeKey: InjectionKey<{ resource: string; action: string } | { page: string; action: string }> = Symbol('action-scope')
+
 /** The record a plugin's component sits on: a form's (`null` record: a new one) or a view's. */
 export const useRecord = () => inject(FormRecordKey, null)
 

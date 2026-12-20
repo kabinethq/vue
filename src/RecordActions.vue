@@ -31,6 +31,6 @@ function run(action: ActionSchema) {
     {{ notice.text }}
     <button v-if="notice.stale" class="panel-button" data-part="reload" @click="reload(schema.resource)">{{ t('Reload') }}</button>
   </p>
-  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run"
+  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run" :scope="{ resource: schema.resource }"
     @close="pending = null" />
 </template>

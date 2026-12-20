@@ -4,15 +4,16 @@
 // server's 422 lands on the fields, any other refusal under them. Mounted only while an action waits; closing it (Escape, Cancel, the
 // overlay) puts focus back on the button that started the action.
 import { t } from './i18n'
-import { ref } from 'vue'
+import { provide, ref } from 'vue'
 import Dialog from './ui/Dialog.vue'
 import { useForm } from './renderer/useForm'
 import FormFields from './FormFields.vue'
-import type { ActionSchema, Invalid, Values } from './api'
+import { ActionScopeKey, type ActionSchema, type Invalid, type Values } from './api'
 
-const props = defineProps<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void>; values?: Values }>()
+const props = defineProps<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void>; values?: Values; scope: { resource: string } | { page: string } }>()
 const emit = defineEmits<{ close: [] }>()
 const fields = props.action.form ?? []
+provide(ActionScopeKey, { ...props.scope, action: props.action.name })
 // It starts from the values given, else the fields' declared defaults, as a new record's form does.
 const form = useForm(fields, props.values ?? Object.fromEntries(fields.filter((field) => field.props?.default !== undefined).map((field) => [field.key, field.props!.default])))
 const running = ref(false)

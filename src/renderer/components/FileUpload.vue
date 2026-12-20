@@ -47,7 +47,7 @@ async function send(file: File | undefined) {
   problem.value = hint(file)
   progress.value = 0
   try {
-    const upload = await api.upload(form.resource, form.record?.id ?? null, field, file, (done) => (progress.value = done))
+    const upload = await api.upload({ resource: form.resource, record: form.record?.id, field }, file, (done) => (progress.value = done))
     revoke()
     preview.value = props.image ? URL.createObjectURL(file) : ''
     problem.value = ''

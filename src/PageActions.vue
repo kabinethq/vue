@@ -23,6 +23,6 @@ function run(action: ActionSchema) {
   <p v-if="notice" class="panel-notice" role="status" :data-state="notice.warning ? 'warning' : undefined" data-part="page-notice">
     {{ notice.text }}
   </p>
-  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run"
+  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run" :scope="{ page }"
     @close="pending = null" />
 </template>

@@ -1053,6 +1053,6 @@ const openId = computed(() => {
       </p>
     </template>
   </div>
-  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run"
+  <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run" :scope="{ resource: schema.resource }"
     :values="pending.values" @close="pending = null" />
 </template>
