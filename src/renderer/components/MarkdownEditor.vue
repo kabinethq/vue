@@ -3,7 +3,7 @@
 import { useId } from 'vue'
 import { t } from '../../i18n'
 const model = defineModel<string | null>()
-defineProps<{ label?: string; required?: boolean; maxLength?: number; readonly?: boolean; error?: string; helper_text?: string }>()
+defineProps<{ label?: string; required?: boolean; maxLength?: number; readonly?: boolean; error?: string; helper_text?: string; show_count?: boolean }>()
 const helper = useId()
 </script>
 
@@ -14,6 +14,7 @@ const helper = useId()
       :aria-describedby="helper_text ? helper : undefined" :aria-invalid="error ? true : undefined" spellcheck="false"
       @input="model = ($event.target as HTMLTextAreaElement).value"></textarea>
     <small data-part="hint">{{ t('Markdown') }}</small>
+    <small v-if="show_count" data-part="count">{{ [...(model ?? '')].length }}{{ maxLength ? ` / ${maxLength}` : '' }}</small>
     <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
   </label>

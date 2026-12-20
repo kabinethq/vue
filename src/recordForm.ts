@@ -5,13 +5,14 @@ import type { FieldSchema } from './renderer/protocol'
 import type { useForm } from './renderer/useForm'
 import { fieldsOf, type Expr } from './renderer/expr'
 import { api, type Key, type Record, type Upload, type Values } from './api'
+import type { PickedFile } from './filePicker'
 
 type Form = ReturnType<typeof useForm>
 
 const isFile = (component: string) => component === 'FileUpload' || component === 'ImageUpload'
 
 /** The values to send for `fields`. A hidden field is sent as `null`: the server stores `null` for it too
- * (README §2); a hidden many-to-many one (`multiple`) isn't sent. A file field goes only once changed, as `{ upload }` or `null` (32): left out, the record keeps its
+ * (README §2); a hidden many-to-many one (`multiple`) isn't sent. A file field goes only once changed, as `{ upload }`, a picked file as `{ url }` (1.23), or `null` (32): left out, the record keeps its
  * file. A read-only one isn't sent: the server ignores it, or stores the sync's `value`. */
 export function recordInput(fields: FieldSchema[], form: Form, record: Record | null) {
   const values: { [key: string]: unknown } = {}
@@ -23,7 +24,7 @@ export function recordInput(fields: FieldSchema[], form: Form, record: Record | 
       if (form.visible(field)) values[field.key] = value ?? []
     } else if (!isFile(field.component)) values[field.key] = form.visible(field) ? value ?? null : null
     else if (form.visible(field) && value !== undefined && value !== record?.values[field.key]) {
-      values[field.key] = value === null ? null : { upload: (value as Upload).upload }
+      values[field.key] = value === null ? null : 'url' in (value as object) ? { url: (value as PickedFile).url } : { upload: (value as Upload).upload }
     }
   }
   return values

@@ -1,16 +1,17 @@
 <script setup vapor lang="ts">
 // A record's file field (32). A picked or dropped file is uploaded right away; the model then holds the
-// `Upload` to save. The record's own value is its file's name (a string); Remove sets `null`. The form
+// `Upload` to save, or (`from_media`) a file picked in the plugin's file picker, saved by its URL. The record's own value is its file's name (a string); Remove sets `null`. The form
 // sends the field only when the model differs from what the record has (RecordEditor).
 // `accept` / `max_size` are checked here only as a hint: the server decides, and its 422 replaces the hint.
 import { t } from '../../i18n'
 import { computed, inject, onScopeDispose, ref, useId } from 'vue'
 import { api, fileUrl, FormRecordKey, type Invalid, type Upload } from '../../api'
 import { FieldKeyKey } from '../panel'
+import { canPickFiles, pickFile, type PickedFile } from '../../filePicker'
 
-const model = defineModel<string | Upload | null>()
+const model = defineModel<string | Upload | PickedFile | null>()
 const props = defineProps<{
-  label?: string; required?: boolean; accept?: string[]; max_size?: number; readonly?: boolean; error?: string; helper_text?: string; image?: boolean
+  label?: string; required?: boolean; accept?: string[]; max_size?: number; readonly?: boolean; error?: string; helper_text?: string; image?: boolean; from_media?: boolean
 }>()
 const helper = useId()
 const form = inject(FormRecordKey)!
@@ -31,7 +32,7 @@ const name = computed(() => (typeof model.value === 'string' ? model.value : mod
 const saved = computed(() => typeof model.value === 'string' && form.record
   ? fileUrl(form.resource, form.record.id, field, props.image ? form.record.version : undefined)
   : undefined)
-const src = computed(() => (pending.value ? preview.value : saved.value))
+const src = computed(() => (model.value && typeof model.value === 'object' && 'url' in model.value ? model.value.url : pending.value ? preview.value : saved.value))
 
 function hint(file: File) {
   const dot = file.name.lastIndexOf('.')
@@ -60,6 +61,15 @@ async function send(file: File | undefined) {
   }
 }
 
+async function pick() {
+  const file = await pickFile(props.image ? 'image' : 'file')
+  if (!file) return
+  revoke()
+  preview.value = ''
+  problem.value = ''
+  model.value = file
+}
+
 /** A disabled fieldset (a readonly field, a record the user can't change) disables the input: dropping too. */
 function drop(event: DragEvent) {
   dragging.value = false
@@ -84,6 +94,8 @@ function drop(event: DragEvent) {
             :aria-describedby="helper_text ? helper : undefined" :aria-invalid="problem || error ? true : undefined"
             @change="send(($event.target as HTMLInputElement).files?.[0])" />
         </label>
+        <button v-if="from_media && canPickFiles()" type="button" class="panel-button" data-variant="ghost" data-part="pick"
+          :disabled="readonly" @click="pick">{{ t('From the library') }}</button>
         <button v-if="name" type="button" class="panel-button" data-variant="ghost" data-part="remove" :disabled="readonly"
           @click="model = null">{{ t('Remove') }}</button>
       </span>

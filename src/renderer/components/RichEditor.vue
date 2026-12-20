@@ -2,7 +2,7 @@
 // Formatted text as HTML, on Tiptap. The server keeps only the basic markup this toolbar makes, tables included
 // (protocol: RichEditor), unless the field names a wider `markup` (or is `raw`): of that the editor keeps what it can,
 // without buttons for it. Tiptap loads with the first rich editor shown, not with the panel.
-import { onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import type { AnyExtension, Editor } from '@tiptap/core'
 import { t } from '../../i18n'
 
@@ -15,7 +15,7 @@ const OWN_ATTRIBUTES = ['href', 'colspan', 'rowspan', 'span']
 const model = defineModel<string | null>()
 const props = defineProps<{
   label?: string; required?: boolean; maxLength?: number; readonly?: boolean; error?: string; helper_text?: string; markup?: Markup
-  raw?: boolean
+  raw?: boolean; show_count?: boolean
 }>()
 const helper = useId()
 
@@ -43,6 +43,8 @@ function link(e: Editor) {
   else e.chain().focus().extendMarkRange('link').setLink({ href }).run()
 }
 
+/** The text's characters, markup left out (`show_count`). */
+const count = computed(() => (changed.value, [...(editor.value?.getText() ?? '')].length))
 const isActive = (button: (typeof buttons)[number]) => (changed.value, editor.value?.isActive(button.mark, 'attrs' in button ? button.attrs : undefined) ?? false)
 
 /**
@@ -111,6 +113,7 @@ watch(() => props.readonly, (readonly) => editor.value?.setEditable(!readonly))
         :aria-pressed="isActive(button)" :disabled="!editor" @click="editor && button.run(editor)">{{ button.text }}</button>
     </div>
     <div ref="content" data-part="control" :aria-describedby="helper_text ? helper : undefined" :aria-invalid="error ? true : undefined"></div>
+    <small v-if="show_count" data-part="count">{{ count }}</small>
     <small v-if="helper_text" :id="helper" data-part="helper">{{ helper_text }}</small>
     <small v-if="error" data-part="error">{{ error }}</small>
   </div>

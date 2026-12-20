@@ -158,7 +158,8 @@
   .panel-field[data-state='invalid'] [data-part='control'] { border-color: var(--panel-danger); }
   .panel-field[data-state='invalid'] [data-part='control']:focus { box-shadow: var(--panel-ring-danger); }
   .panel-field [data-part='error'] { color: var(--panel-danger); font-size: 0.85rem; font-weight: 500; }
-  .panel-field :is([data-part='hint'], [data-part='helper']) { color: var(--panel-muted); font-size: 0.8rem; }
+  .panel-field :is([data-part='hint'], [data-part='helper'], [data-part='count']) { color: var(--panel-muted); font-size: 0.8rem; }
+  .panel-field [data-part='count'] { justify-self: end; font-variant-numeric: tabular-nums; }
   .panel-field textarea[data-part='control'] { font-family: ui-monospace, monospace; min-height: 8lh; resize: vertical; }
   /* A rich editor: the border is the control's, the focus its editable child's (Tiptap's). */
   [data-kind='RichEditor'] [data-part='control']:focus-within { border-color: var(--panel-accent); box-shadow: var(--panel-ring); }
@@ -527,6 +528,8 @@
   .panel-tabs [data-part='tab'][aria-selected='true'] { color: var(--panel-text); font-weight: 500; border-bottom-color: var(--panel-accent); }
   .panel-tabs [data-part='tab']:hover { color: var(--panel-text); }
   .panel-tabs [data-part='tab']:focus-visible { outline: 2px solid var(--panel-accent); outline-offset: -2px; }
+  .panel-tabs [data-part='tab'][data-invalid] { color: var(--panel-danger); }
+  .panel-tabs [data-part='tab'][data-invalid]::after { content: ' •'; }
 
   .panel-nav [data-part='divider'] { border: 0; border-top: 1px solid var(--panel-border); margin: 8px 0; }
 
