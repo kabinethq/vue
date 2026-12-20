@@ -429,9 +429,6 @@ A plugin adds to the panel itself, not to a schema: `createKabinet({ plugins: [t
 - `filePicker`: the dialog `pickFile(kind)` shows (a file library): it gets `kind` (`image` or `file`) and emits `pick`
   with `{ url, name }`, or `close`. An editor offers a "browse" button only when a plugin has one (`canPickFiles()`);
   `@kabinet/tinymce` does in its link and image dialogs. The last plugin with one wins;
-- `filterChips`: the text of an active filter's chip, by the filter's own component:
-  `{ 'acme/Query': (value, { resource, filter }) => name }`, a string or a promise of one (a saved query's name
-  for its key). Until it settles, and without one, the chip shows the value's start. The last plugin with one wins;
 - `zones`: components for named places of the shell. `header.start`: right after the name, taking the free width
   of the header (page tabs put their strip there). `table.cell`: in each cell of a resource's table, after its
   value; the component gets `schema`, `column` and `record` (a badge, a copy button, a preview).
