@@ -3,6 +3,7 @@ import type { Messages } from '../i18n'
 import { inject } from 'vue'
 import type { RealtimeTransport } from '@kabinet/api'
 import type { IconData } from '../icons'
+import type { FieldSchema } from './protocol'
 import type { PanelTheme } from '../themes'
 
 export type Registry = Record<string, Component>
@@ -47,6 +48,9 @@ export interface KabinetPlugin {
   zones?: { [name in Zone]?: Component }
   /** Components the backend may name in a schema, as the app's `components` (a field editor: `kabinet/TinyMce`). */
   components?: Registry
+  /** The text of an active filter's chip, by its custom component (`dtkt/Query`): a saved query's name for its key.
+   * Until a promise settles, and without one, the chip shows the value's start. The last plugin with one wins. */
+  filterChips?: { [component: string]: (value: string, context: { resource: string; filter: FieldSchema }) => string | Promise<string> }
   /** The dialog `pickFile` shows (a file library): gets `kind`, emits `pick` with `{ url, name }` or `close`. The
    * last plugin with one wins. */
   filePicker?: Component

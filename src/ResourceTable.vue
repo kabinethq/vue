@@ -25,7 +25,7 @@ import CustomCell from './CustomCell.vue'
 import CellEdit from './CellEdit.vue'
 import ValueLink from './ValueLink.vue'
 import { useRouter } from './router'
-import { PluginsKey } from './renderer/panel'
+import { PluginsKey, type KabinetPlugin } from './renderer/panel'
 import { allowedActions, flash, useActions, useFitting } from './useActions'
 import ActionButtons from './ActionButtons.vue'
 import ButtonLabel from './ui/ButtonLabel.vue'
@@ -714,8 +714,21 @@ function describe(filter: FieldSchema) {
     return shownFrom ? `≥ ${shownFrom}` : `≤ ${to}`
   }
   const option = options(filter).find((o) => o.value === value)?.label
-  // A plugin's value may be a long query: the chip shows its start.
-  return option ?? (value.length > 40 ? `${value.slice(0, 40)}…` : value)
+  return option ?? pluginChip(filter, value) ?? shortened(value)
+}
+// A plugin's value may be a long query or a key: the chip shows its start, or what the plugin words it as.
+const shortened = (value: string) => (value.length > 40 ? `${value.slice(0, 40)}…` : value)
+const chipWriters: NonNullable<KabinetPlugin['filterChips']> = Object.assign({}, ...(inject(PluginsKey) ?? []).map((plugin) => plugin.filterChips))
+const chipTexts = reactive<{ [filterAndValue: string]: string }>({})
+function pluginChip(filter: FieldSchema, value: string): string | undefined {
+  const write = chipWriters[filter.component]
+  if (!write) return undefined
+  const key = `${filter.key}\n${value}`
+  if (!(key in chipTexts)) {
+    chipTexts[key] = shortened(value)
+    Promise.resolve(write(value, { resource: props.schema.resource, filter })).then((text) => (chipTexts[key] = text), () => {})
+  }
+  return chipTexts[key]
 }
 /** Narrow screens only: the toolbar's filters fold behind a button; the chips still show what is active. */
 const filtersOpen = ref(false)
