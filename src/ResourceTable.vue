@@ -17,7 +17,7 @@ import type { FieldSchema } from './renderer/protocol'
 import type { JsonValue } from './renderer/protocol'
 import {
   api, fileUrl, revisions, viaQuery, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
-  type Record, type Run, type TableBlock,
+  type Record, type Run, type TableBlock, type Values,
 } from './api'
 import { applicable } from './renderer/expr'
 import { addDays, date, dayOf, display, linkOf, mondayOf, number } from './display'
@@ -98,6 +98,12 @@ const via = relation ? { resource: relation.resource, record: relation.record, r
 
 /** A many-to-many relation links and unlinks records of the page's record, if the user may update it. */
 const linking = relation?.kind === 'many_to_many' && props.owner?.canUpdate ? relation : undefined
+/** A link's own fields (`relation.pivot`): asked when attaching, shown after the columns, edited per row. */
+const linkFields = relation?.pivot ?? []
+/** A link value as shown: a toggle's as a boolean column's, an option's by its label. */
+const linkCell = (field: FieldSchema, record: Record) => display(
+  field.component === 'Toggle' ? 'BooleanColumn' : field.props?.options ? 'BadgeColumn' : field.component,
+  record.pivot?.[field.key], (field.props?.options ?? []) as Option[])
 /** A new record starts under its parent, e.g. `fill[category_id]=3`: the page's record or the master's row. */
 const parent = computed(() => {
   if (props.block.record_filter && props.recordKey !== undefined) return { [props.block.record_filter]: props.recordKey }
@@ -478,7 +484,8 @@ const inMenu = opensByButtons && table.ui.actions?.menu === true
 /** View when there's a view page, or the form isn't one this table shows (or the user may edit). */
 const viewable = (record: Record) => shows('view') && (props.schema.infolist !== undefined || !record.can.update || !shows('edit'))
 const rowButtons = !keyed ? 0 : opensByButtons ? (inMenu || recordActions.length || linking ? 1 : 0)
-  : new Set(recordActions.map((action) => (action.display?.group ? `group:${action.display.group}` : action.name))).size + (props.block.id ? 1 : 0) + (linking ? 1 : 0)
+  : new Set(recordActions.map((action) => (action.display?.group ? `group:${action.display.group}` : action.name))).size + (props.block.id ? 1 : 0)
+    + (linking ? 1 : 0) + (linking && linkFields.length ? 1 : 0)
 /** A row's icons in an actions column: View / Edit / Delete as it may, and the menu when it has one. */
 const basicsOf = (record: Record) =>
   Number(viewable(record)) + Number(shows('edit') && record.can.update) + Number(shows('delete') && record.can.delete)
@@ -574,8 +581,20 @@ const toAttach = ref<Key | null>(null)
 
 async function attach() {
   if (!linking || toAttach.value === null) return
-  await api.attach(linking.resource, linking.record, linking.name, props.schema.resource, [toAttach.value])
-  toAttach.value = null
+  const ids = [toAttach.value]
+  const link = async (values?: Values) => {
+    await api.attach(linking.resource, linking.record, linking.name, props.schema.resource, ids, values)
+    toAttach.value = null
+  }
+  // A link with fields of its own asks for them first, in the action dialog.
+  if (relation?.pivot) start({ name: 'attach', label: t('Attach'), target: 'record', form: relation.pivot }, t('Attach {label}', { label: props.schema.label }), link)
+  else await link()
+}
+
+function editLink(record: Record) {
+  if (!linking || !relation?.pivot) return
+  start({ name: 'link', label: t('Save'), target: 'record', form: relation.pivot }, t('Edit link of {record}', { record: nameOf(record) }),
+    async (values) => { await api.updateLink(linking.resource, linking.record, linking.name, props.schema.resource, record.id, values) }, record.pivot)
 }
 
 async function detach(record: Record) {
@@ -845,6 +864,7 @@ const openId = computed(() => {
               </span>
               <span data-part="resize" aria-hidden="true" @pointerdown.stop.prevent="resize(column.key, $event)" @click.stop></span>
             </th>
+            <th v-for="field in linkFields" :key="`link:${field.key}`" data-part="link-value"><span data-part="heading"><span data-part="label" :title="label(field)">{{ label(field) }}</span></span></th>
             <th v-if="actionsWidth" :style="{ width: actionsWidth }"></th>
           </tr>
         </thead>
@@ -890,6 +910,7 @@ const openId = computed(() => {
                 </Popover>
               </span>
             </td>
+            <td v-for="field in linkFields" :key="`link:${field.key}`" data-part="link-value">{{ linkCell(field, record) }}</td>
             <!-- `_can` only hides what would fail; the server checks again. -->
             <td v-if="actionsWidth" data-part="row-actions" :data-icons="opensByButtons || undefined" @click.stop>
               <button v-if="block.id" class="panel-button" data-variant="ghost" :aria-label="t('Open {record}', { record: nameOf(record) })"
@@ -915,18 +936,21 @@ const openId = computed(() => {
                 </template>
                 <template v-if="linking">
                   <DropdownMenuSeparator v-if="actionsOf(record).length" />
+                  <MenuItem v-if="linkFields.length" @select="editLink(record)"><Icon name="pencil" /> {{ t('Edit link') }}</MenuItem>
                   <MenuItem danger @select="detach(record)"><Icon name="unlink" /> {{ t('Detach') }}</MenuItem>
                 </template>
               </ActionButtons>
               <template v-else>
                 <ActionButtons :actions="actionsOf(record)" :subject="nameOf(record)" @run="(action: ActionSchema) => runOnRecord(action, record)" />
+                <button v-if="linking && linkFields.length" class="panel-button" data-variant="ghost" :aria-label="t('Edit link of {record}', { record: nameOf(record) })"
+                  @click="editLink(record)"><ButtonLabel icon="pencil" :label="t('Edit link')" /></button>
                 <button v-if="linking" class="panel-button" data-variant="ghost" :aria-label="t('Detach {record}', { record: nameOf(record) })"
                   @click="detach(record)"><ButtonLabel icon="unlink" :label="t('Detach')" /></button>
               </template>
             </td>
           </tr>
           <tr v-if="result && !rows.length" data-part="empty">
-            <td :colspan="columns.length + (keyShown ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
+            <td :colspan="columns.length + linkFields.length + (keyShown ? 1 : 0) + (bulkActions.length ? 1 : 0) + (actionsWidth ? 1 : 0)">
               {{ search || chips.length ? t('No records match the search and filters.') : t('No records.') }}
               <button v-if="clearable" type="button" class="panel-button" data-variant="ghost" @click="clearAll">{{ t('Clear filters') }}</button>
             </td>
@@ -935,7 +959,7 @@ const openId = computed(() => {
           <template v-if="!result && !errors && !waiting">
             <tr v-for="n in Math.min(perPage, 10)" :key="`skeleton-${n}`" data-part="skeleton" aria-hidden="true">
               <td v-if="bulkActions.length"></td><td v-if="keyShown"><span></span></td>
-              <td v-for="column in columns" :key="column.key"><span></span></td><td v-if="actionsWidth"></td>
+              <td v-for="column in columns" :key="column.key"><span></span></td><td v-for="field in linkFields" :key="`link:${field.key}`"></td><td v-if="actionsWidth"></td>
             </tr>
           </template>
         </tbody>
@@ -944,6 +968,7 @@ const openId = computed(() => {
             <td v-if="bulkActions.length"></td>
             <td v-if="keyShown"></td>
             <td v-for="column in columns" :key="column.key" :data-kind="column.component"><template v-for="([key, name, text], i) in summary(column)" :key="key">{{ i ? ' · ' : '' }}<span v-if="name !== false" data-part="label">{{ `${name} ` }}</span>{{ text }}</template></td>
+            <td v-for="field in linkFields" :key="`link:${field.key}`"></td>
             <td v-if="actionsWidth"></td>
           </tr>
         </tfoot>
@@ -1006,5 +1031,5 @@ const openId = computed(() => {
     </template>
   </div>
   <ActionDialog v-if="pending" :key="pending.title" :action="pending.action" :title="pending.title" :run="pending.run"
-    @close="pending = null" />
+    :values="pending.values" @close="pending = null" />
 </template>

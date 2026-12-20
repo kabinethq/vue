@@ -1,5 +1,5 @@
 import { shallowRef } from 'vue'
-import type { Option } from './api'
+import type { Option, Record } from './api'
 import { locale } from './i18n'
 
 // Formats follow the panel's language (`locale`), made once per language and options.
@@ -71,6 +71,13 @@ export function fromLocalInput(local: string, zone?: string) {
 }
 /** The day a moment falls on in `zone`. */
 export const dayOf = (iso: string, zone?: string) => wall(new Date(iso), zone).slice(0, 10)
+/** A date field's limit (`min_date`, `max_date`) as a day in `zone`: a day as is, `today` or another field's moment
+ * as the day it is there; `undefined` for none, such as another field that holds no date. */
+export const limitDay = (limit: unknown, zone?: string) => {
+  if (limit === 'today') return dayOf(new Date().toISOString(), zone)
+  if (typeof limit !== 'string') return undefined
+  return limit.includes('T') ? dayOf(limit, zone) : limit
+}
 /** The zone's short name (`GMT+2`) when it isn't the user's own, for an input's hint; otherwise `undefined`. */
 export const zoneHint = (zone?: string) => {
   const z = zoneOf(zone)
@@ -105,11 +112,16 @@ export function display(component: string, value: unknown, options: Option[] = [
   return value
 }
 
-/** A value's link from the server (`urls`), if it is one the panel follows: web, mail, phone or this site. The
- * server checks it too; a client never follows `javascript:` or another site's `//host`. */
-export function linkOf(urls: { [key: string]: { url: string; new_tab: boolean } } | undefined, key: string) {
+const followed = (url: string | undefined) => url !== undefined && /^(https?:\/\/|mailto:|tel:|viber:|\/(?!\/))/i.test(url)
+
+/** A value's links from the server (`urls`): its own and those after it, the ones the panel follows: web, mail, phone,
+ * Viber or this site. The server checks them too; a client never follows `javascript:` or another site's `//host`. */
+export function linkOf(urls: NonNullable<Record['urls']> | undefined, key: string) {
   const link = urls?.[key]
-  return link && /^(https?:\/\/|mailto:|tel:|\/(?!\/))/i.test(link.url) ? link : undefined
+  if (!link) return undefined
+  const links = (link.links ?? []).filter((item) => followed(item.url))
+  const url = followed(link.url) ? link.url : undefined
+  return url || links.length ? { url, new_tab: link.new_tab, links } : undefined
 }
 
 /** The Monday of `day`'s week (`YYYY-MM-DD`), weeks running Monday to Sunday. */

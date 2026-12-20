@@ -1,7 +1,7 @@
 <script setup vapor lang="ts">
 // A value (the slot) that is a link: to a record of some resource (the server's `links`, or a row's own key), opened in
 // the panel as that resource opens it, or to an address (`urls`). Neither: the value alone. A record's is a real link to
-// its page, so Ctrl, Cmd or a middle click opens it in a new tab.
+// its page, so Ctrl, Cmd or a middle click opens it in a new tab. Links after it (`urls[…].links`), each by its label.
 import { computed } from 'vue'
 import { api, type Record, type TableBlock } from './api'
 import type { linkOf } from './display'
@@ -29,6 +29,10 @@ async function follow(event: MouseEvent) {
 <template>
   <!-- `.stop`: following the link isn't opening the row. -->
   <a v-if="link" data-part="link" :href="path" @click.stop="follow"><slot /></a>
-  <a v-else-if="url" data-part="link" :href="url.url" :target="url.new_tab ? '_blank' : undefined" rel="noopener" @click.stop><slot /></a>
+  <a v-else-if="url?.url" data-part="link" :href="url.url" :target="url.new_tab ? '_blank' : undefined" rel="noopener" @click.stop><slot /></a>
   <slot v-else />
+  <span v-if="url?.links.length" data-part="links">
+    <a v-for="item in url.links" :key="item.url" :href="item.url" :target="url.new_tab ? '_blank' : undefined"
+      rel="noopener" @click.stop>{{ item.label }}</a>
+  </span>
 </template>

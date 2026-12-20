@@ -27,15 +27,16 @@ export function allowedActions(record: Record, actions: ActionSchema[]) {
 
 /** Running actions from a table or an `actions` block: the one waiting in ActionDialog, and the last outcome. */
 export function useActions(notice = shallowRef<Notice | null>(null)) {
-  const pending = shallowRef<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void> } | null>(null)
+  const pending = shallowRef<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void>; values?: Values } | null>(null)
   const registry = inject(RegistryKey, {})
   const events = usePanelEvents()
   const router = useRouter()
 
-  /** Asks first when the action has a form or a question; otherwise runs it right away. */
-  function start(action: ActionSchema, title: string, run: (values: Values) => Promise<void>) {
+  /** Asks first when the action has a form or a question; otherwise runs it right away. `values`: what the form
+   * starts from instead of its fields' defaults, such as a link's own values being edited. */
+  function start(action: ActionSchema, title: string, run: (values: Values) => Promise<void>, values?: Values) {
     // From the dialog, a stale record closes it and lands in the notice with its Reload: the form can't fix it.
-    if (action.form?.length || action.confirm) pending.value = { action, title, run: (values) => run(values).catch((error) => {
+    if (action.form?.length || action.confirm) pending.value = { action, title, values, run: (values) => run(values).catch((error) => {
       if (!(error instanceof Stale)) throw error
       fail(error)
     }) }

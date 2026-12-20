@@ -10,11 +10,11 @@ import { useForm } from './renderer/useForm'
 import FormFields from './FormFields.vue'
 import type { ActionSchema, Invalid, Values } from './api'
 
-const props = defineProps<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void> }>()
+const props = defineProps<{ action: ActionSchema; title: string; run: (values: Values) => Promise<void>; values?: Values }>()
 const emit = defineEmits<{ close: [] }>()
 const fields = props.action.form ?? []
-// It starts from the fields' declared defaults, as a new record's form does.
-const form = useForm(fields, Object.fromEntries(fields.filter((field) => field.props?.default !== undefined).map((field) => [field.key, field.props!.default])))
+// It starts from the values given, else the fields' declared defaults, as a new record's form does.
+const form = useForm(fields, props.values ?? Object.fromEntries(fields.filter((field) => field.props?.default !== undefined).map((field) => [field.key, field.props!.default])))
 const running = ref(false)
 /** An error the form has no field for, such as a missing selection. */
 const other = ref('')

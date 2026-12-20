@@ -531,7 +531,14 @@
   .panel-dialog [data-part='header'] { display: flex; justify-content: space-between; align-items: center; gap: var(--panel-gap); margin-bottom: var(--panel-gap); }
   .panel-dialog [data-part='header'] h2 { margin: 0; }
   .panel-dialog [data-part='open-as-page'] { display: inline-grid; place-items: center; padding: 6px; }
+  [data-part='links'] { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; margin-inline-start: 10px; font-size: 0.875em; }
+  [data-part='links'] a { color: var(--panel-accent); }
+  .panel-fieldset:has(> [data-part='hint-button']) { position: relative; }
+  [data-part='hint-button'] { position: absolute; inset-block-start: 0; inset-inline-end: 0; padding: 0; }
+  [data-part='hint-button'] .panel-button { min-height: 0; padding: 0 6px; line-height: 1.4; font-size: 0.8rem; }
   .panel-dialog[data-variant='modal'] { width: min(560px, 100vw - 32px); }
+  .panel-dialog[data-variant='modal']:has([data-part='html-frame']) { width: min(760px, 100vw - 32px); }
+  [data-part='html-frame'] { display: block; width: 100%; height: calc(75vh - 180px); border: 1px solid var(--panel-border); border-radius: var(--panel-radius, 6px); background: #fff; }
   /* A form's buttons sit apart from its last field, as a footer. */
   .panel-card[data-part='form'] > .panel-actions { margin: calc(var(--panel-gap) * 1.5) 0 0; padding-top: calc(var(--panel-gap) * 1.5); border-top: 1px solid var(--panel-border); }
   /* A long form keeps Save in reach: its footer sticks to the bottom of the page or the dialog. */
