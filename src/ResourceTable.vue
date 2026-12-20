@@ -536,7 +536,7 @@ function clearSelection() {
   allMatching.value = false
 }
 
-const { pending, notice, start, settle, fail, reload } = useActions()
+const { pending, notice, start, startOn, settle, fail, reload } = useActions()
 
 /** The row whose Delete was picked in its menu; it outlives the dialog, which closes before its confirm fires. */
 const deleting = ref<Record | null>(null)
@@ -560,7 +560,7 @@ const nameOf = (record: Record) => record.title ?? `#${record.id}`
 const actionsOf = (record: Record) => allowedActions(record, recordActions)
 
 function runOnRecord(action: ActionSchema, record: Record) {
-  start(action, `${action.label} ${nameOf(record)}`, async (values) => {
+  startOn(action, props.schema.resource, record.id, `${action.label} ${nameOf(record)}`, async (values) => {
     const effect = await api.recordAction(props.schema.resource, record, action.name, values)
     await settle(effect, `${action.label} ${nameOf(record)}: done.`, { resource: props.schema.resource, id: record.id })
   })

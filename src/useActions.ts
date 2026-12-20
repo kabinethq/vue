@@ -43,6 +43,12 @@ export function useActions(notice = shallowRef<Notice | null>(null)) {
     else run({}).catch(fail)
   }
 
+  /** `start` for a record action on record `id`: one whose form depends on the record (`for_record`) reads it first. */
+  function startOn(action: ActionSchema, resource: string, id: Key, title: string, run: (values: Values) => Promise<void>) {
+    if (!action.for_record) return start(action, title, run)
+    api.recordActionForm(resource, id, action.name).then((form) => start({ ...action, form }, title, run)).catch(fail)
+  }
+
   /** Does what the action's answer asks for (README §1), then says `done` unless the effect says something itself.
    * `record`: the record a record action ran on, which `deleted` closes if it is open. */
   async function settle(effect: Effect | undefined, done: string, record?: { resource: string; id: Key }) {
@@ -85,7 +91,7 @@ export function useActions(notice = shallowRef<Notice | null>(null)) {
     api.touch(resource)
   }
 
-  return { pending, notice, start, settle, fail, reload }
+  return { pending, notice, start, startOn, settle, fail, reload }
 }
 
 /** A same-origin link with `download` saves the file without leaving the page. */

@@ -13,10 +13,10 @@ const named = props.schema.actions.filter((action) => action.target === 'record'
 const actions = computed(() => allowedActions(props.record, named))
 // In a card's heading row the CSS keeps them on one line; there the overflow goes to `⋯`.
 const buttons = useFitting(useTemplateRef<HTMLElement>('row'), () => actions.value)
-const { pending, notice, start, settle, reload } = useActions(inject(RecordNoticeKey, undefined))
+const { pending, notice, startOn, settle, reload } = useActions(inject(RecordNoticeKey, undefined))
 
 function run(action: ActionSchema) {
-  start(action, `${action.label} ${props.record.title ?? `#${props.record.id}`}`, async (values) => {
+  startOn(action, props.schema.resource, props.record.id, `${action.label} ${props.record.title ?? `#${props.record.id}`}`, async (values) => {
     const effect = await api.recordAction(props.schema.resource, props.record, action.name, values)
     await settle(effect, `${action.label}: done.`, { resource: props.schema.resource, id: props.record.id })
   })
