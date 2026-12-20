@@ -427,6 +427,9 @@
   .panel-popup [data-part='menu-label'] { padding: 6px 10px 2px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--panel-muted); }
   .panel-popup [data-part='divider'] { height: 1px; margin: 4px 0; background: var(--panel-border); }
 
+  /* A dialog opened from a popup (a filter's own dialog) hides it until it closes: closing would unmount the dialog's
+     opener. Popups opened in the dialog come after its overlay, so they show. */
+  body > [data-reka-popper-content-wrapper]:has(~ .panel-overlay) { visibility: hidden; }
   .panel-overlay { position: fixed; inset: 0; z-index: 30; background: light-dark(rgb(16 20 28 / 0.4), rgb(0 0 0 / 0.6)); backdrop-filter: blur(2px); }
   .panel-dialog {
     position: fixed; z-index: 30; top: 15vh; left: 50%; translate: -50% 0; width: min(440px, 100vw - 32px);
