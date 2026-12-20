@@ -438,7 +438,7 @@ A plugin adds to the panel itself, not to a schema: `createKabinet({ plugins: [t
 ### What a plugin's component sees and says
 
 Any plugin component in a table (a filter's, a cell's, a zone's) or on a record (a field's, an entry's) reads where
-it is, and may open its own `Dialog`: the popover it was opened from hides (still mounted) until it closes.
+it is, and may open its own `Dialog`: a dialog stands over the popover it was opened from.
 
 ```ts
 import { toast, useRecord, useTable } from '@kabinet/vue'
