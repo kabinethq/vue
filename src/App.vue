@@ -19,6 +19,7 @@ import NotificationBell from './NotificationBell.vue'
 import { realtimeConfig } from './realtime'
 import Screen from './Screen.vue'
 import EffectModal from './EffectModal.vue'
+import { modal } from './useActions'
 import GlobalSearch from './GlobalSearch.vue'
 import { dismiss, toasts } from './toast'
 import { look, switcher, switchLook, useTheme } from './theme'
@@ -56,9 +57,13 @@ const activePath = computed(() => {
 // The page shown opens the groups its link is in. Both change: the menu arrives after the first page.
 watch(() => groupsWith(menu.value, activePath.value).join('\n'), (keys) => showPageIn(keys ? keys.split('\n') : []), { immediate: true })
 
-// The menu belongs to whoever is signed in: load it on sign-in, drop it on sign-out.
+// The menu belongs to whoever is signed in: load it on sign-in, drop it on sign-out. So do the dialogs, toasts and
+// effect modal open: the next user mustn't see them.
 watch(user, async (now, before) => {
   if (now?.id === before?.id) return
+  for (const { id } of [...dialogs]) closeDialog(id)
+  for (const { id } of [...toasts]) dismiss(id)
+  modal.value = null
   entries.value = []
   notifications.value = null
   realtimeConfig.value = null
@@ -142,7 +147,15 @@ const initials = (name: string) => {
   return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
 }
 
-api.me().catch(() => {}) // a guest: `user` is now null, and the login screen shows
+/** Why `/me` failed other than with a 401 (a guest gets the login screen): a 403, a 500, no network. */
+const unavailable = ref('')
+function loadMe() {
+  unavailable.value = ''
+  api.me().catch((error: Error) => {
+    if (user.value === undefined) unavailable.value = error.message
+  })
+}
+loadMe()
 // A shorter tab low on the page must not pull the page up under the reader: the main area keeps reaching the
 // bottom of the screen as last scrolled, so the space it frees goes only once it is scrolled out of view.
 const content = useTemplateRef<HTMLElement>('content')
@@ -161,6 +174,10 @@ onBeforeUnmount(() => {
 
 <template>
   <LoginForm v-if="user === null" />
+  <main v-else-if="unavailable" class="panel-outdated" data-part="unavailable" role="alert">
+    <p>{{ t('The panel could not load: {error}', { error: unavailable }) }}</p>
+    <button type="button" class="panel-button" @click="loadMe">{{ t('Retry') }}</button>
+  </main>
   <div v-else-if="user" class="panel-layout" :data-nav="navShown ? 'open' : 'closed'">
     <header class="panel-header">
       <button ref="navToggle" type="button" class="panel-button" data-variant="ghost" data-part="nav-toggle"

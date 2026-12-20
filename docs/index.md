@@ -442,14 +442,18 @@ it is. To show a dialog or a drawer, it asks the panel: the panel holds it, so i
 popover closes as it opens).
 
 ```ts
-import { openDialog, toast, useRecord, useTable } from '@kabinet/vue'
+import { openDialog, toast, usePanelEvents, useRecord, useTable } from '@kabinet/vue'
 
 const table = useTable() // null outside a table
 table?.values            // { 'filter[status]': 'paid', search: 'ann', sort: '-total' }: read only
+table?.query()           // the whole list query, without paging: values plus the block's fixed filters, a master's row, `via`
 table?.set('filter[query]', uuid) // as the table's own controls: back to page 1; blank unsets
 table?.reload()
 
 const form = useRecord() // { resource, record }: record is null on a new one's form
+
+// An action's `event` effect (`Effect::event('query-saved', [...])`); the handler goes with the component.
+usePanelEvents().on('query-saved', (payload) => table?.reload())
 
 openDialog(QueryDialog, {
   title: 'Queries',

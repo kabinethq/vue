@@ -158,11 +158,12 @@ for (const filter of shownFilters) {
 const result = shallowRef<ListPage | null>(null)
 const errors = shallowRef<Errors | null>(null)
 
-// Another master row is another list: its first page, not the old one's page number. Declared before
-// the loading watch, so the reload already asks for page 1.
+// Another master row is another list: its first page, not the old one's page number, and none of the old
+// one's rows picked (a bulk action would reach them). Declared before the loading watch, so the reload already
+// asks for page 1.
 watch(masterKey, () => {
   page.value = 1
-  allMatching.value = false
+  clearSelection()
 })
 
 const query = computed(() => {
@@ -322,6 +323,7 @@ const tableContext: TableContext = {
     const filter = shownFilters.find((filter) => param.startsWith(`filter[${filter.key}]`))
     if (filter) setFilter(filter, param, value)
   },
+  query: () => listQuery(),
   reload: () => ticks.value++,
 }
 provide(TableKey, tableContext)
@@ -766,8 +768,9 @@ const openId = computed(() => {
     <!-- The card's actions stand at its heading's right, or end the toolbar when it has none. -->
     <div v-if="heading" data-part="head">
       <h2 data-part="heading">{{ heading }}</h2>
+      <!-- With no master row yet there's no list for them to run on. -->
       <span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
-        <ActionButtons :actions="cardButtons" @run="runStandalone" />
+        <ActionButtons :actions="cardButtons" :disabled="waiting" @run="runStandalone" />
         <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form, via)">
           <ButtonLabel icon="plus" :label="t('New')" />
         </button>

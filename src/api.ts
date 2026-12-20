@@ -25,8 +25,11 @@ export const useRecord = () => inject(FormRecordKey, null)
 /** The table a plugin's component sits in (a filter's, a cell's, the toolbar's). */
 export interface TableContext {
   resource: string
-  /** Its query as parameters (`filter[...]`, `search`, `sort`); read only, `set` changes them. */
+  /** The parameters its controls set (`filter[...]`, `search`, `sort`); read only, `set` changes them. */
   readonly values: { [param: string]: string }
+  /** The whole query string it lists by, without paging: `values` plus what the table fixes (the block's filters, a
+   * master's row, a relation's `via`). Empty while a detail waits for its master's row. */
+  query(): string
   /** Changes one parameter (blank unsets it), as the table's own controls do: back to page 1. */
   set(param: string, value: string): void
   /** Asks for the shown rows again. */

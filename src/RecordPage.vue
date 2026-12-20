@@ -21,6 +21,10 @@ const props = defineProps<{ schema: PanelSchema; id: Key | null; fill?: Fill; vi
 const record = shallowRef<Record | null>(null)
 const version = shallowRef(0)
 const failure = shallowRef('')
+/** A newer record than the one the form shows, held back while the form has unsaved changes. */
+const newer = shallowRef<Record | null>(null)
+/** The form's unsaved values, if it has any (RecordEditor fills it in). */
+const draft: Draft = {}
 
 // The form loads the full record (a list row holds only the table's columns), and again whenever
 // the record may have changed: saving stale values would undo what an action did. The view page loads
@@ -28,16 +32,27 @@ const failure = shallowRef('')
 watch(() => revisions[props.schema.resource], async () => {
   if (props.id === null) return
   try {
-    record.value = await (props.view ? api.view(props.schema.resource, props.id, props.page) : api.record(props.schema.resource, props.id))
-    version.value++
+    const loaded = await (props.view ? api.view(props.schema.resource, props.id, props.page) : api.record(props.schema.resource, props.id))
+    // Reloading remounts the form: typed values would go. They stay while this record is unchanged (another one
+    // of the resource changed); a change of it waits for Reload. Checked after the load: a save remounts first.
+    if (draft.values?.() !== undefined) {
+      if (loaded.version !== record.value?.version) newer.value = loaded
+      return
+    }
+    show(loaded)
   } catch (error) {
     failure.value = (error as Error).message
   }
 }, { immediate: true })
 
+function show(loaded: Record) {
+  record.value = loaded
+  newer.value = null
+  version.value++
+}
+
 // "Open as page" takes what was typed in the dialog's form along.
 const router = useRouter()
-const draft: Draft = {}
 provide(DraftKey, draft)
 provide(RecordNoticeKey, shallowRef<Notice | null>(null))
 // A dialog can't stay open in a hidden tab (a modal holds the whole page): it goes, its typed values wait in the
@@ -70,8 +85,7 @@ const context = computed<RecordContext>(() => ({
       router.showCreated({ resource: props.schema.resource, id: saved.id })
       return void flash(t('Created.'))
     }
-    record.value = saved
-    version.value++
+    show(saved)
     flash(t('Saved.'))
   },
   close,
@@ -127,6 +141,10 @@ const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'pag
   <section v-if="mode === 'page'" class="panel-page" :data-resource="schema.resource" :data-view="shownAs" :data-page="page">
     <h1 :class="{ 'panel-sr-only': barred }">{{ title }}</h1>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
+    <p v-if="newer" class="panel-notice" role="alert" data-state="warning">
+      {{ t('This record was changed by someone else.') }}
+      <button class="panel-button" data-part="reload" @click="show(newer)">{{ t('Reload') }}</button>
+    </p>
     <Blocks v-if="ready" :blocks="shown" :context="context" />
   </section>
 
@@ -141,6 +159,10 @@ const shownAs = computed(() => (props.id === null ? 'create' : props.page ? 'pag
       </button>
     </template>
     <p v-if="failure" class="panel-notice" data-state="warning">{{ failure }}</p>
+    <p v-if="newer" class="panel-notice" role="alert" data-state="warning">
+      {{ t('This record was changed by someone else.') }}
+      <button class="panel-button" data-part="reload" @click="show(newer)">{{ t('Reload') }}</button>
+    </p>
     <Blocks v-if="ready" :blocks="shown" :context="context" />
   </Dialog>
 </template>

@@ -15,6 +15,8 @@ export { useComponent, FieldKeyKey, FormErrorsKey, type KabinetPlugin, type Pane
 export { user, revisions, FormRecordKey, TableKey, useRecord, useTable, type TableContext } from './api'
 export { toast, dismiss } from './toast'
 export { openDialog, closeDialog, type DialogOptions } from './dialogs'
+// An action's `event` effect, for a plugin's components to react to.
+export { usePanelEvents, type PanelEventHandler } from './events'
 export { useChannel } from './realtime'
 export { usePageTitle } from './pageTitle'
 // An editor's "browse" button: the file a plugin's picker gives.

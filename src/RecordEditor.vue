@@ -22,12 +22,12 @@ const form = useForm(fields, props.record?.values ?? defaults(), !!props.record)
 const router = useRouter()
 Object.assign(form.values, router.takeDraft())
 const draft = inject(DraftKey, undefined)
-// A plain copy: history can't clone the form's reactive rows.
-if (draft) draft.values = () => (form.dirty.value ? JSON.parse(JSON.stringify(form.values)) as Values : undefined)
-provide(FormRecordKey, { resource: props.schema.resource, get record() { return props.record } })
 const saving = ref(false)
-/** Deleted, or saved as a new record: nothing left to lose. */
+/** Deleted, saved, or about to reload: nothing left to lose. */
 const done = ref(false)
+// A plain copy: history can't clone the form's reactive rows.
+if (draft) draft.values = () => (form.dirty.value && !done.value ? JSON.parse(JSON.stringify(form.values)) as Values : undefined)
+provide(FormRecordKey, { resource: props.schema.resource, get record() { return props.record } })
 onScopeDispose(router.holdChanges(() => form.dirty.value && !done.value))
 const canEdit = props.record?.can.update ?? true
 const trashed = props.record?.trashed === true
@@ -35,11 +35,16 @@ const trashed = props.record?.trashed === true
 const actions = props.schema.actions.filter((action) => action.target === 'record' && action.display?.on?.includes('edit')).map((action) => action.name)
   .filter((name) => !props.placed?.includes(name))
 const headed = [...(props.headActions ?? []), ...actions]
-/** A refused delete or restore: the server's reason. */
+/** A refused delete or restore: the server's reason; or a 422's messages that no field shows. */
 const refused = ref('')
 /** Someone else changed the record since it loaded: Reload rereads it, and the form remounts with it,
  * dropping what was typed (no merging, on purpose). */
 const stale = ref('')
+/** Drops what was typed: the page then remounts the form with the record as it is now. */
+function reload() {
+  done.value = true
+  api.touch(props.schema.resource)
+}
 
 /** A new record starts from the fields' declared defaults, then the URL's `fill` (a relation manager's
  * parent) for fields the form has: anything else in the URL is ignored. It stays editable.
@@ -65,6 +70,7 @@ function showFirstError() {
 
 async function save() {
   saving.value = true
+  refused.value = ''
   try {
     const saved = props.record
       ? await api.update(props.schema.resource, props.record.id, input(), props.record.version)
@@ -75,7 +81,7 @@ async function save() {
   } catch (error) {
     if (error instanceof Stale) return void (stale.value = error.message)
     if (!(error as Invalid).errors) throw error
-    form.fail((error as Invalid).errors)
+    refused.value = form.fail((error as Invalid).errors).join(' ')
     await nextTick()
     showFirstError()
   } finally {
@@ -107,7 +113,7 @@ async function save() {
     <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
     <p v-if="stale" class="panel-notice" role="alert" data-state="warning">
       {{ stale }}
-      <button class="panel-button" data-part="reload" @click="api.touch(schema.resource)">{{ t('Reload') }}</button>
+      <button class="panel-button" data-part="reload" @click="reload">{{ t('Reload') }}</button>
     </p>
   </section>
 </template>

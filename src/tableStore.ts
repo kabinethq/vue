@@ -1,14 +1,15 @@
 import type { Route } from './router'
+import { user } from './api'
 
 /**
  * A table's choices kept in this browser: its page's path without the record, so one resource's records share
- * them (`/resources/clients/:id/edit`), and the table's block id or resource. Storage may be off (private mode):
- * then nothing is kept and the server's defaults stand.
+ * them (`/resources/clients/:id/edit`), and the table's block id or resource; per user, as one browser may be
+ * shared. Storage may be off (private mode): then nothing is kept and the server's defaults stand.
  */
 export function tableStore(route: Route, table: string) {
   const id = route.form?.id
   const path = id == null ? route.path : route.path.replace(`/${encodeURIComponent(String(id))}`, '/:id')
-  const key = `kabinet:table:${path}#${table}`
+  const key = `kabinet:table:${user.value?.id ?? ''}:${path}#${table}`
   const read = (): { [name: string]: unknown } => {
     try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} }
   }
