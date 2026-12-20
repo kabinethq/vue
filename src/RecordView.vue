@@ -96,6 +96,6 @@ function text(entry: (typeof entries)[number]) {
       <button class="panel-button" data-variant="ghost" @click="emit('close')"><ButtonLabel icon="x" :label="t('Close')" /></button>
     </p>
     <p v-if="refused" class="panel-notice" role="alert" data-state="warning">{{ refused }}</p>
-    <RecordHistory v-if="schema.audit" :schema="schema" :record="record" />
+    <RecordHistory v-if="schema.extensions?.audit" :schema="schema" :record="record" />
   </section>
 </template>
