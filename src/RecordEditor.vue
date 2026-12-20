@@ -9,7 +9,7 @@ import { useForm } from './renderer/useForm'
 import FormFields from './FormFields.vue'
 import RecordDeletion from './RecordDeletion.vue'
 import RecordActions from './RecordActions.vue'
-import { api, FormRecordKey, Stale, type Invalid, type Record, type Values, type Via } from './api'
+import { api, FormRecordKey, Stale, type ActionSchema, type Invalid, type Record, type Values, type Via } from './api'
 import { recordInput, useFormSync } from './recordForm'
 import { DraftKey, useRouter, type Fill } from './router'
 
@@ -35,6 +35,9 @@ const trashed = props.record?.trashed === true
 const actions = props.schema.actions.filter((action) => action.target === 'record' && action.display?.on?.includes('edit')).map((action) => action.name)
   .filter((name) => !props.placed?.includes(name))
 const headed = [...(props.headActions ?? []), ...actions]
+/** Form actions (`fills`): they take the unsaved values and put theirs into the form, saving nothing. */
+const fillers = props.schema.actions.filter((action) => action.fills)
+const filling = ref('')
 /** A refused delete or restore: the server's reason; or a 422's messages that no field shows. */
 const refused = ref('')
 /** Someone else changed the record since it loaded: Reload rereads it, and the form remounts with it,
@@ -66,6 +69,32 @@ function showFirstError() {
   const field = section.value?.querySelector<HTMLElement>("[data-state='invalid']")
   field?.scrollIntoView({ block: 'center' })
   field?.querySelector<HTMLElement>("[aria-invalid='true'], input, select, textarea, button")?.focus({ preventScroll: true })
+}
+
+/** Runs a form action on what is typed now; a queued one is polled until its run is done. The answer's values
+ * go into the form's own fields only. */
+async function fill(action: ActionSchema) {
+  filling.value = action.name
+  refused.value = ''
+  try {
+    const answer = await api.formAction(props.schema.resource, action.name, input())
+    const values = 'run' in answer ? await filled(answer.run) : answer.effect?.type === 'fill' ? answer.effect.values : {}
+    for (const [key, value] of Object.entries(values ?? {})) if (fields.some((field) => field.key === key)) form.values[key] = value as JsonValue
+  } catch (error) {
+    const errors = (error as Invalid).errors
+    refused.value = errors ? Object.values(errors).map((messages) => messages[0]).join(' ') : String((error as Error).message)
+  } finally {
+    filling.value = ''
+  }
+}
+
+async function filled(id: string) {
+  for (;;) {
+    const run = await api.run(id)
+    if (run.status === 'failed') throw new Error(t('{action}: failed.', { action: run.action }))
+    if (run.status === 'completed') return run.values
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
 }
 
 async function save() {
@@ -105,6 +134,12 @@ async function save() {
     </fieldset>
     <p class="panel-actions">
       <button v-if="canEdit" class="panel-button" :disabled="saving" @click="save"><ButtonLabel icon="save" :label="t('Save')" /></button>
+      <template v-if="canEdit">
+        <button v-for="action in fillers" :key="action.name" class="panel-button" data-variant="ghost" data-part="fill"
+          :disabled="saving || !!filling" :aria-busy="filling === action.name" @click="fill(action)">
+          <ButtonLabel :icon="action.icon" :label="filling === action.name ? t('{action}…', { action: action.label }) : action.label" />
+        </button>
+      </template>
       <!-- A restored record reloads, and the form remounts editable. -->
       <RecordDeletion v-if="record" :schema="schema" :record="record" :disabled="saving" @deleted="done = true; emit('close')"
         @refused="(message: string) => (refused = message)" />

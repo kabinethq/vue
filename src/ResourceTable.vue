@@ -349,9 +349,10 @@ function summary(column: FieldSchema) {
 }
 
 const offered = props.block.actions
-// Rows without keys take only standalone actions: those run on the list (a report's export).
+// Rows without keys take only standalone actions: those run on the list (a report's export). A form action
+// (`fills`) shows in the record form instead.
 const actions = (offered ? props.schema.actions.filter((action) => offered.includes(action.name)) : props.schema.actions)
-  .filter((action) => keyed || action.target === 'standalone')
+  .filter((action) => (keyed || action.target === 'standalone') && !action.fills)
 // A record action shows on the rows unless it says elsewhere (`display.on`).
 const recordActions = actions.filter((action) => action.target === 'record' && (action.display?.on?.includes('table') ?? true))
 const bulkActions = actions.filter((action) => action.target === 'bulk')
