@@ -77,7 +77,7 @@ async function fill(action: ActionSchema) {
   filling.value = action.name
   refused.value = ''
   try {
-    const answer = await api.formAction(props.schema.resource, action.name, input())
+    const answer = await api.formAction(props.schema.resource, action.name, input(), props.record?.id)
     const values = 'run' in answer ? await filled(answer.run) : answer.effect?.type === 'fill' ? answer.effect.values : {}
     for (const [key, value] of Object.entries(values ?? {})) if (fields.some((field) => field.key === key)) form.values[key] = value as JsonValue
   } catch (error) {
