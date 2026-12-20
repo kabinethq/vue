@@ -438,10 +438,11 @@ A plugin adds to the panel itself, not to a schema: `createKabinet({ plugins: [t
 ### What a plugin's component sees and says
 
 Any plugin component in a table (a filter's, a cell's, a zone's) or on a record (a field's, an entry's) reads where
-it is, and may open its own `Dialog`: a dialog stands over the popover it was opened from.
+it is. To show a dialog or a drawer, it asks the panel: the panel holds it, so it outlives its opener (a filter's
+popover closes as it opens).
 
 ```ts
-import { toast, useRecord, useTable } from '@kabinet/vue'
+import { openDialog, toast, useRecord, useTable } from '@kabinet/vue'
 
 const table = useTable() // null outside a table
 table?.values            // { 'filter[status]': 'paid', search: 'ann', sort: '-total' }: read only
@@ -449,6 +450,15 @@ table?.set('filter[query]', uuid) // as the table's own controls: back to page 1
 table?.reload()
 
 const form = useRecord() // { resource, record }: record is null on a new one's form
+
+openDialog(QueryDialog, {
+  title: 'Queries',
+  description: undefined,     // optional, under the title
+  variant: 'drawer',          // 'modal' (default) | 'drawer' | 'palette'
+  props: { table },           // the component's: it sits at the panel's root, so pass what it needs
+  attrs: { class: 'my-dialog' }, // the box's, for styling
+  onClose: () => {},          // however it closed: Escape, the overlay, the component's `close` event
+}) // returns what closes it
 
 toast('Saved as «Paid in May»')
 toast({ component: TaskToast, props: { task } }, { id: `task-${task.id}`, timeout: 0 })

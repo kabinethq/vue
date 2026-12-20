@@ -8,6 +8,8 @@ import { app } from './pageTitle'
 import { pluginOptions } from './runtimePlugins'
 import { leaving, resourcePath, shownRouter } from './router'
 import LeaveDialog from './LeaveDialog.vue'
+import Dialog from './ui/Dialog.vue'
+import { closeDialog, dialogs } from './dialogs'
 import NavItems from './NavItems.vue'
 import { firstPath, groupsWith, hasPath, navTree } from './navTree'
 import { showPageIn } from './navOpen'
@@ -215,6 +217,10 @@ onBeforeUnmount(() => {
     </main>
     <EffectModal />
     <LeaveDialog v-if="leaving" :answer="leaving.answer" />
+    <Dialog v-for="open in dialogs" :key="open.id" v-bind="open.attrs" :title="open.title" :description="open.description"
+      :variant="open.variant" @close="closeDialog(open.id)">
+      <component :is="open.component" v-bind="open.props" @close="closeDialog(open.id)" />
+    </Dialog>
     <component :is="filePicker" v-if="filePicker && picking" :kind="picking.kind"
       @pick="(file: PickedFile) => picking?.answer(file)" @close="picking?.answer(null)" />
     <!-- Always in the DOM, so screen readers hear a toast come. -->

@@ -14,6 +14,7 @@ export { useComponent, FieldKeyKey, FormErrorsKey, type KabinetPlugin, type Pane
 // from @kabinet/api itself (`api`, the errors, the `Protocol` types).
 export { user, revisions, FormRecordKey, TableKey, useRecord, useTable, type TableContext } from './api'
 export { toast, dismiss } from './toast'
+export { openDialog, closeDialog, type DialogOptions } from './dialogs'
 export { useChannel } from './realtime'
 export { usePageTitle } from './pageTitle'
 // An editor's "browse" button: the file a plugin's picker gives.
