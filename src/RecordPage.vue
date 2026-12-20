@@ -68,11 +68,11 @@ const context = computed<RecordContext>(() => ({
   saved: (saved) => {
     if (props.id === null) {
       router.showCreated({ resource: props.schema.resource, id: saved.id })
-      return void (flash.value = t('Created.'))
+      return void flash(t('Created.'))
     }
     record.value = saved
     version.value++
-    flash.value = t('Saved.')
+    flash(t('Saved.'))
   },
   close,
   // A view page's Edit opens the form the resource's way (a drawer over it, say); a view dialog's, in its place.

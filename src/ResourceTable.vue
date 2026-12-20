@@ -10,14 +10,14 @@
 // A column with `props.filter` shows that filter in its header (a popover) instead of the toolbar, so
 // the active filters are also listed above the table as chips.
 import { t } from './i18n'
-import { computed, inject, nextTick, onUnmounted, reactive, ref, shallowRef, useId, useTemplateRef, watch, watchEffect } from 'vue'
+import { computed, inject, nextTick, onUnmounted, provide, reactive, ref, shallowRef, useId, useTemplateRef, watch, watchEffect } from 'vue'
 import Checkbox from './ui/Checkbox.vue'
 import Popover from './ui/Popover.vue'
 import type { FieldSchema } from './renderer/protocol'
 import type { JsonValue } from './renderer/protocol'
 import {
-  api, fileUrl, revisions, viaQuery, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
-  type Record, type Run, type TableBlock, type Values,
+  api, fileUrl, revisions, TableKey, viaQuery, type ActionSchema, type BulkResult, type Failure, type Key, type Errors, type Invalid, type ListPage, type Option, type PanelSchema,
+  type Record, type Run, type TableBlock, type TableContext, type Values,
 } from './api'
 import { applicable } from './renderer/expr'
 import { addDays, date, dayOf, display, linkOf, mondayOf, number } from './display'
@@ -311,6 +311,23 @@ function setFilter(filter: FieldSchema, param: string, value: string) {
   })
 }
 
+// Plugins' components in the table (`useTable`) read and set its query as its own controls do.
+const tableContext: TableContext = {
+  resource: props.schema.resource,
+  get values() {
+    return { ...filters, ...(search.value && { search: search.value }), ...(sort.value && { sort: sort.value }) }
+  },
+  set(param, value) {
+    if (param === 'search' || param === 'sort') return narrow(() => ((param === 'search' ? search : sort).value = value))
+    const filter = shownFilters.find((filter) => param.startsWith(`filter[${filter.key}]`))
+    if (filter) setFilter(filter, param, value)
+  },
+  reload: () => ticks.value++,
+}
+provide(TableKey, tableContext)
+/** What plugins add to the toolbar (`table.toolbar`). */
+const toolbarParts = (inject(PluginsKey) ?? []).flatMap((plugin) => plugin.zones?.['table.toolbar'] ?? [])
+
 function clearAll() {
   narrow(() => shownFilters.forEach(clear))
 }
@@ -397,7 +414,7 @@ function toggleKept(name: Choice) {
   kept[name] = keptState(name) === true ? undefined : choices[name]()
   store.set(name, kept[name])
   const choice = t(({ filters: 'Filters', hidden: 'Columns', density: 'Density', per_page: 'Rows per page', widths: 'Column widths' } as const)[name])
-  flash.value = t(kept[name] === undefined ? '{choice}: forgotten.' : '{choice}: saved.', { choice })
+  flash(t(kept[name] === undefined ? '{choice}: forgotten.' : '{choice}: saved.', { choice }))
 }
 const keptTitle = (name: Choice) => t(({ false: 'Not saved', true: 'Saved', indeterminate: 'Saved, then changed: tick to save this' } as const)[String(keptState(name)) as 'false'])
 
@@ -457,7 +474,7 @@ let savedTimer: ReturnType<typeof setTimeout> | undefined
 function cellSaved(record: Record, column: FieldSchema) {
   editing.value = null
   saved.value = cellOf(record, column)
-  flash.value = t('{field} of {record} saved.', { field: String(column.props?.label ?? column.key), record: nameOf(record) })
+  flash(t('{field} of {record} saved.', { field: String(column.props?.label ?? column.key), record: nameOf(record) }))
   clearTimeout(savedTimer)
   savedTimer = setTimeout(() => (saved.value = null), 1200)
 }
@@ -600,7 +617,7 @@ function editLink(record: Record) {
 async function detach(record: Record) {
   if (!linking) return
   await api.detach(linking.resource, linking.record, linking.name, props.schema.resource, [record.id])
-  flash.value = t('{record} detached.', { record: nameOf(record) })
+  flash(t('{record} detached.', { record: nameOf(record) }))
 }
 
 /** The table's list query without paging: an action given it (export) works on every page of what the table shows. */
@@ -785,6 +802,7 @@ const openId = computed(() => {
               :values="filters" :resource="schema.resource" :id="`${id}-${filter.key}`" @set="(param: string, value: string) => setFilter(filter, param, value)" />
           </div>
         </template>
+        <component :is="part" v-for="(part, index) in toolbarParts" :key="index" :schema="schema" :table="tableContext" />
         <template v-if="!heading"><span v-if="standaloneActions.length || creates" ref="cardActions" data-part="card-actions">
             <ActionButtons :actions="cardButtons" @run="runStandalone" />
             <button v-if="creates" class="panel-button" data-part="create" @click="router.openForm(schema, null, parent, block.open?.form, via)">

@@ -1,4 +1,4 @@
-import { reactive, shallowRef, type InjectionKey } from 'vue'
+import { inject, reactive, shallowRef, type InjectionKey } from 'vue'
 import { on, type Me, type Record } from '@kabinet/api'
 
 // The client and the protocol's types live in @kabinet/api; below is the panel's reactive view of the client.
@@ -18,3 +18,19 @@ on('changed', (resource) => (revisions[resource] = (revisions[resource] ?? 0) + 
 
 /** The record a form edits (`null`: a new one), for its file fields' upload and download URLs. */
 export const FormRecordKey: InjectionKey<{ resource: string; record: Record | null }> = Symbol('form-record')
+
+/** The record a plugin's component sits on: a form's (`null` record: a new one) or a view's. */
+export const useRecord = () => inject(FormRecordKey, null)
+
+/** The table a plugin's component sits in (a filter's, a cell's, the toolbar's). */
+export interface TableContext {
+  resource: string
+  /** Its query as parameters (`filter[...]`, `search`, `sort`); read only, `set` changes them. */
+  readonly values: { [param: string]: string }
+  /** Changes one parameter (blank unsets it), as the table's own controls do: back to page 1. */
+  set(param: string, value: string): void
+  /** Asks for the shown rows again. */
+  reload(): void
+}
+export const TableKey: InjectionKey<TableContext> = Symbol('table')
+export const useTable = () => inject(TableKey, null)

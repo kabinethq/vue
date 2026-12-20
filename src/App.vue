@@ -18,7 +18,7 @@ import { realtimeConfig } from './realtime'
 import Screen from './Screen.vue'
 import EffectModal from './EffectModal.vue'
 import GlobalSearch from './GlobalSearch.vue'
-import { flash } from './useActions'
+import { dismiss, toasts } from './toast'
 import { look, switcher, switchLook, useTheme } from './theme'
 import { useButtons } from './buttons'
 import { setPanelZone } from './display'
@@ -126,11 +126,7 @@ watch(() => route.value.path, () => (drawerOpen.value = false))
 // The backend's headings, else the shown theme's: a theme switch may change them.
 watch(headings, (style) => (document.documentElement.dataset.headings = style), { immediate: true })
 // A flash belongs to the page it was said on. `sync`: one said right after a navigation is for the new page.
-watch(() => route.value.path, () => (flash.value = ''), { flush: 'sync' })
-// A flash is a toast: it goes by itself after a few seconds, unless another took its place.
-watch(flash, (said) => {
-  if (said) setTimeout(() => flash.value === said && (flash.value = ''), 4000)
-})
+watch(() => route.value.path, () => dismiss('flash'), { flush: 'sync' })
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && drawerOpen.value) drawerOpen.value = false
 })
@@ -221,6 +217,12 @@ onBeforeUnmount(() => {
     <LeaveDialog v-if="leaving" :answer="leaving.answer" />
     <component :is="filePicker" v-if="filePicker && picking" :kind="picking.kind"
       @pick="(file: PickedFile) => picking?.answer(file)" @close="picking?.answer(null)" />
-    <p class="panel-toast" role="status" data-part="flash" :data-state="flash ? 'open' : 'closed'">{{ flash }}</p>
+    <!-- Always in the DOM, so screen readers hear a toast come. -->
+    <div class="panel-toasts" role="status">
+      <div v-for="shown in toasts" :key="shown.id" class="panel-toast" data-part="toast" :data-id="shown.id">
+        <component :is="shown.component" v-if="shown.component" v-bind="shown.props" @close="dismiss(shown.id)" />
+        <template v-else>{{ shown.text }}</template>
+      </div>
+    </div>
   </div>
 </template>

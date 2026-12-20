@@ -35,8 +35,10 @@ export interface PanelOptions {
 /** Places in the layout open to plugins.
  * - `header.start`: right after the panel's name, taking the free width (page tabs).
  * - `table.cell`: in each cell of a resource's table, after its value (the cell edit's pencil sits there too); the
- *   component gets `schema` (the resource's), `column` and `record`. */
-export type Zone = 'header.start' | 'table.cell'
+ *   component gets `schema` (the resource's), `column` and `record`.
+ * - `table.toolbar`: in each resource table's toolbar, after the search and the filters; gets `schema` and `table`
+ *   (as `useTable()` gives). It shows on every table, so it hides itself where it doesn't belong. */
+export type Zone = 'header.start' | 'table.cell' | 'table.toolbar'
 
 /** What a plugin adds: anything a Vue plugin can (`install`), and components in the panel's layout. */
 export interface KabinetPlugin {

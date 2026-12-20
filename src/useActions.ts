@@ -2,6 +2,7 @@ import { computed, inject, nextTick, onUnmounted, ref, shallowRef, watch, type I
 import { t } from './i18n'
 import { api, Stale, type ActionSchema, type Effect, type Invalid, type Key, type Record, type Values } from './api'
 import { usePanelEvents } from './events'
+import { dismiss, toast } from './toast'
 import { RegistryKey } from './renderer/panel'
 import { formPath, resourcePath, useRouter, type Router } from './router'
 
@@ -12,7 +13,8 @@ export type Notice = { text: string; warning: boolean; lines?: string[]; file?: 
 /** A `modal` effect's dialog, one for the whole panel (App shows it). */
 export const modal = shallowRef<{ title: string; component: string; props: object } | null>(null)
 /** An outcome whose component is gone with the record it closed (a record action's `deleted`): App shows it. */
-export const flash = shallowRef('')
+/** Says in short what just happened: a toast that takes the last such one's place. */
+export const flash = (text: string) => toast(text, { id: 'flash' })
 
 /** The record page's notice: the form remounts after an action reloads the record, its `actions` block with it,
  * and the outcome must outlive that to be read. */
@@ -56,7 +58,7 @@ export function useActions(notice = shallowRef<Notice | null>(null)) {
    * `record`: the record a record action ran on, which `deleted` closes if it is open. */
   async function settle(effect: Effect | undefined, done: string, record?: { resource: string; id: Key }) {
     notice.value = { text: effect?.type === 'message' ? effect.message : done, warning: false }
-    flash.value = ''
+    dismiss('flash')
     switch (effect?.type) {
       case 'open':
         if (effect.page) return router.go(formPath({ resource: effect.resource, id: effect.record, view: true, page: effect.page }))
@@ -77,7 +79,10 @@ export function useActions(notice = shallowRef<Notice | null>(null)) {
         return
       case 'deleted':
         // Closing the record unmounts this notice with it: the panel says it instead.
-        if (record && closeRecord(router, record.resource, record.id)) [notice.value, flash.value] = [null, t('Deleted.')]
+        if (record && closeRecord(router, record.resource, record.id)) {
+          notice.value = null
+          flash(t('Deleted.'))
+        }
         else notice.value = { text: t('Deleted.'), warning: false }
     }
   }

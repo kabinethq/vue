@@ -5,8 +5,8 @@
 // a missing one (no related record) is "—".
 import ButtonLabel from './ui/ButtonLabel.vue'
 import { t } from './i18n'
-import { ref } from 'vue'
-import { fileUrl, type PanelSchema, type Record } from './api'
+import { provide, ref } from 'vue'
+import { fileUrl, FormRecordKey, type PanelSchema, type Record } from './api'
 import { display, linkOf } from './display'
 import RecordActions from './RecordActions.vue'
 import RecordDeletion from './RecordDeletion.vue'
@@ -18,6 +18,7 @@ import ValueLink from './ValueLink.vue'
 
 const props = defineProps<{ schema: PanelSchema; record: Record; placed?: string[]; heading?: string; headActions?: string[] }>()
 const emit = defineEmits<{ close: []; edit: [] }>()
+provide(FormRecordKey, { resource: props.schema.resource, get record() { return props.record } })
 const entries = props.schema.infolist ?? []
 const actions = props.schema.actions.filter((action) => action.target === 'record' && (action.display?.on?.includes('view') ?? true)).map((action) => action.name)
   .filter((name) => !props.placed?.includes(name))

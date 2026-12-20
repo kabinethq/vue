@@ -431,7 +431,32 @@ A plugin adds to the panel itself, not to a schema: `createKabinet({ plugins: [t
   `@kabinet/tinymce` does in its link and image dialogs. The last plugin with one wins;
 - `zones`: components for named places of the shell. `header.start`: right after the name, taking the free width
   of the header (page tabs put their strip there). `table.cell`: in each cell of a resource's table, after its
-  value; the component gets `schema`, `column` and `record` (a badge, a copy button, a preview).
+  value; the component gets `schema`, `column` and `record` (a badge, a copy button, a preview). `table.toolbar`: in
+  each resource table's toolbar, after the search and the filters; it gets `schema` and `table` (as `useTable()`
+  gives) and shows on every table, so it hides itself where it doesn't belong.
+
+### What a plugin's component sees and says
+
+Any plugin component in a table (a filter's, a cell's, a zone's) or on a record (a field's, an entry's) reads where
+it is, and may open its own `Dialog`: a dialog stands over the popover it was opened from.
+
+```ts
+import { toast, useRecord, useTable } from '@kabinet/vue'
+
+const table = useTable() // null outside a table
+table?.values            // { 'filter[status]': 'paid', search: 'ann', sort: '-total' }: read only
+table?.set('filter[query]', uuid) // as the table's own controls: back to page 1; blank unsets
+table?.reload()
+
+const form = useRecord() // { resource, record }: record is null on a new one's form
+
+toast('Saved as «Paid in May»')
+toast({ component: TaskToast, props: { task } }, { id: `task-${task.id}`, timeout: 0 })
+```
+
+Toasts stack at the bottom. One goes after `timeout` ms (4000; `0`: only when closed, by the function `toast`
+returns, `dismiss(id)` or the component's `close` event); one with a shown toast's `id` takes its place. To toast a
+notification of your own, listen with `useChannel` in a component of the `header.start` zone.
 
 A screen is a `Screen` over its own `Router`: the screen's URL, title, unsaved forms and named tables. The panel
 has one; a plugin may keep several. Only one is in the address bar: `show(router)` puts it there, `shownRouter` is

@@ -12,7 +12,8 @@ import { filePicker } from './filePicker'
 export { useComponent, FieldKeyKey, FormErrorsKey, type KabinetPlugin, type PanelOptions, type Zone, type Registry } from './renderer/panel'
 // For custom components and pages: the panel's reactive state over the @kabinet/api client, which they import
 // from @kabinet/api itself (`api`, the errors, the `Protocol` types).
-export { user, revisions, FormRecordKey } from './api'
+export { user, revisions, FormRecordKey, TableKey, useRecord, useTable, type TableContext } from './api'
+export { toast, dismiss } from './toast'
 export { useChannel } from './realtime'
 export { usePageTitle } from './pageTitle'
 // An editor's "browse" button: the file a plugin's picker gives.

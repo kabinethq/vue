@@ -24,7 +24,7 @@ Object.assign(form.values, router.takeDraft())
 const draft = inject(DraftKey, undefined)
 // A plain copy: history can't clone the form's reactive rows.
 if (draft) draft.values = () => (form.dirty.value ? JSON.parse(JSON.stringify(form.values)) as Values : undefined)
-provide(FormRecordKey, { resource: props.schema.resource, record: props.record })
+provide(FormRecordKey, { resource: props.schema.resource, get record() { return props.record } })
 const saving = ref(false)
 /** Deleted, or saved as a new record: nothing left to lose. */
 const done = ref(false)
