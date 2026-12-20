@@ -713,8 +713,8 @@ function describe(filter: FieldSchema) {
     if (shownFrom && to) return `${shownFrom} – ${to}`
     return shownFrom ? `≥ ${shownFrom}` : `≤ ${to}`
   }
-  const option = options(filter).find((o) => o.value === value)?.label
-  // A plugin's value may be a long query: the chip shows its start.
+  const option = options(filter).find((o) => o.value === value)?.label ?? result.value?.chips?.[filter.key]
+  // A plugin's value may be a long query: the chip shows its start, unless the server words it.
   return option ?? (value.length > 40 ? `${value.slice(0, 40)}…` : value)
 }
 /** Narrow screens only: the toolbar's filters fold behind a button; the chips still show what is active. */
