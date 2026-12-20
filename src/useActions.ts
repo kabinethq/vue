@@ -19,10 +19,13 @@ export const flash = shallowRef('')
 export const RecordNoticeKey: InjectionKey<ShallowRef<Notice | null>> = Symbol('record-notice')
 
 /** The record actions this user may run on the record now, as its `can.actions` says; a server that doesn't say
- * offers them all while the record may be changed. Hiding only spares a refusal: the server checks again. */
+ * offers them all while the record may be changed. Hiding only spares a refusal: the server checks again. Each is
+ * worded as the record says (`can.labels`). */
 export function allowedActions(record: Record, actions: ActionSchema[]) {
   const allowed = 'actions' in record.can ? record.can.actions : undefined
-  return allowed ? actions.filter((action) => allowed.includes(action.name)) : record.can.update ? actions : []
+  const labels = 'labels' in record.can ? record.can.labels : undefined
+  const shown = allowed ? actions.filter((action) => allowed.includes(action.name)) : record.can.update ? actions : []
+  return labels ? shown.map((action) => labels[action.name] ? { ...action, label: labels[action.name]! } : action) : shown
 }
 
 /** Running actions from a table or an `actions` block: the one waiting in ActionDialog, and the last outcome. */
