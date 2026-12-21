@@ -1,6 +1,6 @@
 {
   "name": "@kabinet/vue",
-  "version": "0.2.30",
+  "version": "0.2.31",
   "description": "Headless, schema-driven panel for kabinet backends, on Vue Vapor.",
   "license": "MIT",
   "homepage": "https://kabinethq.com",
@@ -33,7 +33,7 @@
     "vue": "3.6.0-rc.20"
   },
   "dependencies": {
-    "@kabinet/api": "^0.2.21",
+    "@kabinet/api": "^0.2.22",
     "@lucide/icons": "1.76.0",
     "@tiptap/core": "3.35.0",
     "@tiptap/extension-table": "3.35.0",
